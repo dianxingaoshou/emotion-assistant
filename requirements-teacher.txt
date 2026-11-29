@@ -1,0 +1,2 @@
+# CPU classifier runtime for the offline teacher. Install alongside requirements-base.txt.
+torch==2.6.0

@@ -1,0 +1,24 @@
+{
+  "release": "cmma_segment_supervised",
+  "previous_release": "2dac1f136c89060b24a3c85828b0fc966ebc6c1c",
+  "labels": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "artifacts": {
+    "cmma-segment-supervision/policy.json": "87242240e564790750b93dd43c69daaef30042b3c5a35f9cb3c364635b8dfc42",
+    "cmma-source-signal/source-signal-policy.json": "07126cec66bb119794742c140a327f4bf8e44b2b715ba6c279235ef9bea5d06b",
+    "cmma-source-signal/lexical-policy.json": "b2d9d8d77f06420c8ab8a86639086ebcbb0b1e26420ffdd21824ea431a094057",
+    "cmma-transition-review/transition-policy.json": "a1ccc05ce3c78b20878ef0523ff5dc08cf7376e03a12c43fc0f9aaebdbd8417b",
+    "cmma-temporal-polarity/temporal-polarity-policy.json": "9ffffe16a8ec94f6269ea792b900111a37a43d3bcc0f076f6489c0fab3cc4800",
+    "cmma-temporal-head/temporal-head-policy.json": "e360c1ad05d1c7d1b22ea614642bdfbaf4fa17b1b0368f576fe5dfdb7d406a51",
+    "cmma-corroborated-guard/corroborated-policy.json": "a87eb28fd161b0473a734d177fcfb1fc9d5c58971a66ef3e2ec34237fa682733",
+    "cmma-segment-acoustic/segment-acoustic-policy.json": "54cbdd298155017a34694914527727d4b41effb3092d28903420f70b19746fd9",
+    "cmma-dynamic-guard/dynamic-policy.json": "46452b07efe4b04a2d52a943b22cc3607de1c02cfd7a5845e830541aaf0317a4",
+    "cmma-desktop-neutral/neutral-policy.json": "c08efbe2b5c7fafd637a31d75393f05a1508e5f02652249b3f474c326bc7c41a",
+    "cmma-window-vision/visual-confirmation.json": "6e042ec71c133745ab221a7141878b38468b13636e68e14da32df208c0461c79",
+    "cmma-review-development-expanded/calibration/cmma-confirmation.json": "dbcdcca90cb60dac530cdbeb2beef99b537a39ae6f202425a26d324a407a9feb",
+    "complete-evidence-review/complete-evidence.npz": "35dc8322267804987d908f955e19f3ce3d6761ba52a0ff321cc12541bac2d7c4"
+  }
+}

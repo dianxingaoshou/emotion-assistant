@@ -69,6 +69,46 @@
 
 各模型的再分发和使用条件以表中的官方模型仓库、模型卡及许可证为准。
 
+## 中文多模态研究教师
+
+默认研究教师是有序片段监督版 `cmma_segment_supervised`。仓库附带 [冻结权重与校验清单](../research/teacher/segment-supervision-v1/manifest.json)，以及 [七组完整输入和全部缺失条件对照](CHSIMS_TEACHER_SEGMENT_SUPERVISION.md)。桌面应用的实时和本地文件检测使用各自的轻量模型。
+
+研究教师的入口读取准备好的 JSON 特征。它使用 CPU 运行融合与复核，模型特征的提取需要研究环境与对应的音视频、编码器和缓存。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-base.txt -r requirements-teacher.txt
+.\.venv\Scripts\python.exe scripts/predict_chsims_teacher.py .runtime\prepared-clip.json
+```
+
+输入 `schema` 为 `1`，`condition` 取正式报告中登记的条件标识。完整输入使用 `streams` 和 `source_features`。各字段按相同片段顺序排列。三类分数依次是负向、中性、正向，无法观测的分数以 JSON 的 `null` 记录。
+
+| 完整输入字段 | 内容 |
+| --- | --- |
+| `streams.prior`、`reference`、`base` | 全段视觉复核后验、复核前参照、基础桌面后验，各为每段三类分数 |
+| `streams.modal` | 文字、声音、画面三路分数 |
+| `streams.base_cues`、`base_cue_quality`、`base_cue_valid` | 桌面声画线索后验、质量和可用性 |
+| `streams.quality`、`eligible` | 原教师定义的 12 项输入质量与完整输入标记 |
+| `streams.window_records`、`acoustic_window_records` | 对齐的两半窗视觉和声学记录，未取得的窗口记录为 `null` |
+| `source_features.text`、`speech`、`prosody`、`valid` | 2,048 维转写编码、768 维语音向量、91 维韵律特征，以及可用性 |
+
+缺失条件输入只需 `schema`、`condition` 和 `published_scores`。分数由上一教师的相同缺失条件分支以允许的证据重新推理。三路全缺使用 `[null, null, null]` 对应暂缓判断。
+
+### 七组缓存复测
+
+有实验缓存时，可在隔离目录运行以下命令。其中 `$Runtime` 指向已有的 `chsims-teacher` 缓存目录，`$Meta` 指向 CH-SIMS v2.0 作者的 `meta.csv`，`$Out` 指向本地输出目录。缓存包含官方与 CMMA 分组的模型特征及训练、验证和测试的签名回执。仓库中的 [冻结权重目录](../research/teacher/segment-supervision-v1) 按缓存内的相对路径存放，可复制到新建的实验缓存目录对应位置。数据和特征缓存从各数据集和对应的实验准备脚本取得。
+
+```powershell
+$Policy = "research/teacher/segment-supervision-v1/cmma-segment-supervision/policy.json"
+New-Item -ItemType Directory -Force -Path $Out | Out-Null
+.\.venv\Scripts\python.exe scripts/replay_chsims_teacher_source_signal_reference.py `
+  --runtime $Runtime --output "$Out/published.json" --registered-desktop-controls
+.\.venv\Scripts\python.exe scripts/evaluate_chsims_teacher_segment_supervision.py `
+  --runtime $Runtime --meta $Meta --policy $Policy --policy-sha256 87242240e564790750b93dd43c69daaef30042b3c5a35f9cb3c364635b8dfc42 `
+  --release-replay "$Out/published.json" --output "$Out/metrics.json" --predictions "$Out/predictions.json" --verify-release-entry
+```
+
+复测可追加 `--evidence-dir "$Out/evidence"`，把完整输入的准备特征写到本机，供研究教师入口单独验证。发布指标使用来源隔离的训练和验证流程生成的冻结方案，保留 GitHub 上一版、上一轮本地版和无大模型桌面的对照。
+
 ## 推理约定
 
 `emotion_assistant.models.ModelHub` 提供 `load_visual()`、`load_audio()`、`analyze_frame()` 和 `analyze_audio()`。导入模块不会加载 PyTorch 或 FunASR；缺失依赖、权重、校验记录或模型加载失败均返回明确不可用状态。没有模拟情绪分数的替代路径。

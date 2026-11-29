@@ -1,0 +1,4156 @@
+{
+  "development_sha256": "b8d4183548edf8547e13b2b0baa415fd3a643c0a594fbd6c393aeed1c1ce140a",
+  "additional_development_sha256": "015f4c2fadd4372cc7a07f4114040d309eafa5a3aeb92f1e4a6ce0948f30a340",
+  "acoustic_development_sha256": "d73dd8baeee3aaca8a4e8c82c051c421cf727dc4f139b2d91e8204d6c0402200",
+  "visual_development_sha256": "74c8767e632586d1e6035b867af9017a0f864b334797b22154b0fba7670b2dfb",
+  "repair_model_sha256": "a87eb28fd161b0473a734d177fcfb1fc9d5c58971a66ef3e2ec34237fa682733",
+  "previous_temporal_model_sha256": "e360c1ad05d1c7d1b22ea614642bdfbaf4fa17b1b0368f576fe5dfdb7d406a51",
+  "implementation": "613963523e4a13803a1c02bd8f4d6771e912b26a9b43ea64c8460724232ac1a6",
+  "previous_polarity_model_sha256": "9ffffe16a8ec94f6269ea792b900111a37a43d3bcc0f076f6489c0fab3cc4800",
+  "transition_development_sha256": "dea75da73dafd40d51c5cb985f6f6b99989ffe62712e2cd43f1786283fd2786a",
+  "transition_development": {
+    "source_receipts_sha256": {
+      "original": "6ee1553371491a6dd7883e305c6f58830af581427dfcc3e20738d2ecfb062fa2",
+      "jobs": "9ac9978a1fb9d8d49c8d755bcd29506d9a29e65ccb54105928137967514d6d28",
+      "recut": "33335d1095952e21dba5ed0f896eaed63cae32017db6604585471ec04d5eed70"
+    },
+    "scope": "development_only_with_recuts_training_only",
+    "criterion": "whole clip physically complete, both audio and video valid in each original half, front audio OR front video top neutral, late audio AND late video top negative",
+    "original": {
+      "negative": {
+        "cmma_train": {
+          "n": 43,
+          "truth": [
+            7,
+            36,
+            0
+          ],
+          "sources": 43
+        },
+        "cmma_valid": {
+          "n": 26,
+          "truth": [
+            10,
+            16,
+            0
+          ],
+          "sources": 26
+        },
+        "chsims_valid": {
+          "n": 22,
+          "truth": [
+            19,
+            3,
+            0
+          ],
+          "sources": 19
+        },
+        "cmma_valid_extra": {
+          "n": 5,
+          "truth": [
+            1,
+            4,
+            0
+          ],
+          "sources": 5
+        }
+      },
+      "positive": {
+        "cmma_train": {
+          "n": 11,
+          "truth": [
+            0,
+            4,
+            7
+          ],
+          "sources": 11
+        },
+        "cmma_valid": {
+          "n": 14,
+          "truth": [
+            0,
+            10,
+            4
+          ],
+          "sources": 14
+        },
+        "chsims_valid": {
+          "n": 12,
+          "truth": [
+            0,
+            1,
+            11
+          ],
+          "sources": 11
+        },
+        "cmma_valid_extra": {
+          "n": 2,
+          "truth": [
+            0,
+            0,
+            2
+          ],
+          "sources": 2
+        }
+      }
+    },
+    "recut": {
+      "negative": {
+        "n": 40,
+        "truth": [
+          10,
+          30,
+          0
+        ],
+        "sources": 40,
+        "strict_truth": [
+          0,
+          1,
+          0
+        ],
+        "overlap_original_matched_truth": [
+          5,
+          25,
+          0
+        ],
+        "new_original_candidates_truth": [
+          5,
+          5,
+          0
+        ]
+      },
+      "positive": {
+        "n": 0,
+        "truth": [
+          0,
+          0,
+          0
+        ],
+        "sources": 0,
+        "strict_truth": [
+          0,
+          0,
+          0
+        ],
+        "overlap_original_matched_truth": [
+          0,
+          0,
+          0
+        ],
+        "new_original_candidates_truth": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "additional_development": {
+    "experiment_split": "unused_author_train_sources",
+    "splits": {
+      "train": {
+        "count": 144,
+        "cohort_sha256": "6749d37f8db59d30a760a83faea65a534df81b479eca6b8a9cd6e6bad3342640",
+        "feature_report_sha256": "41861299622ca049d14a28df08050a0731b4573719821059f15b482bd83f9b17",
+        "physical_complete": 143,
+        "author_split": "train",
+        "experimental_split": "train",
+        "valid_two_visual": 143,
+        "valid_two_acoustic": 116
+      },
+      "valid": {
+        "count": 96,
+        "cohort_sha256": "51338bccf2c4ed95ca4c8400f3f336553d27026b63c1e6de6535139106657e89",
+        "feature_report_sha256": "df29a2276e9430239d3ca545bcdd771ed8ca877fac042c275b684322061b6131",
+        "physical_complete": 96,
+        "author_split": "train",
+        "experimental_split": "valid",
+        "valid_two_visual": 96,
+        "valid_two_acoustic": 79
+      }
+    },
+    "feature_audit_sha256": "56f23868b0e7906bcdd0a241d922f5a01a450d8c4f096180e28d79d918d482fa",
+    "source_split_audit_sha256": "548d5f06d2575160b177437a56e64f59498ebce09d411aaca1cbaae461c8f120",
+    "visual_model_sha256": "6e042ec71c133745ab221a7141878b38468b13636e68e14da32df208c0461c79",
+    "audio_receipt_sha256": "c2edc8cddde274ffb4f15e4173d3bae0dd0506af478545ce023137e0bf659cbe",
+    "visual_receipt_sha256": "fa61d87072c0505aacebe1caf1d2d8bb741f5650ff5bb999028517474db6fe56",
+    "reserve_selection_sha256": "83a382292a23cac1619500f7b98daf2e37539defd971119ed7518178e3f2c47b",
+    "label_names": [
+      "negative",
+      "neutral",
+      "positive"
+    ],
+    "source_hard_example_counts": {
+      "train": {
+        "negative": {
+          "labeled": 36,
+          "physically_complete": 36,
+          "hard": 8
+        },
+        "neutral": {
+          "labeled": 72,
+          "physically_complete": 72,
+          "hard": 67
+        },
+        "positive": {
+          "labeled": 36,
+          "physically_complete": 35,
+          "hard": 15
+        }
+      },
+      "valid": {
+        "negative": {
+          "labeled": 24,
+          "physically_complete": 24,
+          "hard": 6
+        },
+        "neutral": {
+          "labeled": 48,
+          "physically_complete": 48,
+          "hard": 44
+        },
+        "positive": {
+          "labeled": 24,
+          "physically_complete": 24,
+          "hard": 14
+        }
+      }
+    }
+  },
+  "previous_development": {
+    "cmma_train": {
+      "correct": 328,
+      "n": 930,
+      "macro_f1": 0.3617332011546024,
+      "recall_hits": [
+        145,
+        85,
+        98
+      ],
+      "recall_total": [
+        168,
+        551,
+        211
+      ],
+      "confusion": [
+        [
+          145,
+          8,
+          15,
+          0
+        ],
+        [
+          350,
+          85,
+          116,
+          0
+        ],
+        [
+          92,
+          21,
+          98,
+          0
+        ]
+      ],
+      "source_accuracy": 0.35268817204301073,
+      "changed": 0
+    },
+    "cmma_valid": {
+      "correct": 247,
+      "n": 652,
+      "macro_f1": 0.3858136934070322,
+      "recall_hits": [
+        97,
+        72,
+        78
+      ],
+      "recall_total": [
+        118,
+        388,
+        146
+      ],
+      "confusion": [
+        [
+          97,
+          9,
+          12,
+          0
+        ],
+        [
+          208,
+          72,
+          108,
+          0
+        ],
+        [
+          58,
+          10,
+          78,
+          0
+        ]
+      ],
+      "source_accuracy": 0.38533834586466165,
+      "changed": 0
+    },
+    "chsims_valid": {
+      "correct": 508,
+      "n": 645,
+      "macro_f1": 0.6843536987115587,
+      "recall_hits": [
+        279,
+        27,
+        202
+      ],
+      "recall_total": [
+        323,
+        92,
+        230
+      ],
+      "confusion": [
+        [
+          279,
+          15,
+          29,
+          0
+        ],
+        [
+          33,
+          27,
+          32,
+          0
+        ],
+        [
+          21,
+          7,
+          202,
+          0
+        ]
+      ],
+      "source_accuracy": 0.8291921208258927,
+      "changed": 0
+    },
+    "cmma_valid_extra": {
+      "correct": 43,
+      "n": 96,
+      "macro_f1": 0.44722222222222224,
+      "recall_hits": [
+        21,
+        9,
+        13
+      ],
+      "recall_total": [
+        24,
+        48,
+        24
+      ],
+      "confusion": [
+        [
+          21,
+          1,
+          2,
+          0
+        ],
+        [
+          30,
+          9,
+          9,
+          0
+        ],
+        [
+          9,
+          2,
+          13,
+          0
+        ]
+      ],
+      "source_accuracy": 0.4479166666666667,
+      "changed": 0
+    }
+  },
+  "protection_development": [
+    {
+      "source": "negative",
+      "families": [
+        "text_window",
+        "text_local"
+      ],
+      "stats": {
+        "tried": 228,
+        "safe": 213,
+        "positive_development_challenge": 13
+      },
+      "challenge": {
+        "cmma_train": {
+          "polar_available": 15,
+          "neutral_available": 54,
+          "polar_protected": 3,
+          "neutral_blocked": 4,
+          "polar_available_weight": 8.154770730035956,
+          "neutral_available_weight": 24.77795483901749,
+          "polar_protected_weight": 1.4280959502774557,
+          "neutral_blocked_weight": 0.5491958920028787
+        },
+        "cmma_valid": {
+          "polar_available": 12,
+          "neutral_available": 35,
+          "polar_protected": 1,
+          "neutral_blocked": 6,
+          "polar_available_weight": 5.327194669786299,
+          "neutral_available_weight": 11.088455225679237,
+          "polar_protected_weight": 0.5082365524561999,
+          "neutral_blocked_weight": 1.584286672901881
+        },
+        "chsims_valid": {
+          "polar_available": 28,
+          "neutral_available": 7,
+          "polar_protected": 3,
+          "neutral_blocked": 0,
+          "polar_available_weight": 8.895723784457909,
+          "neutral_available_weight": 4.843471261909236,
+          "polar_protected_weight": 0.8640327408742803,
+          "neutral_blocked_weight": 0.0
+        },
+        "cmma_valid_extra": {
+          "polar_available": 1,
+          "neutral_available": 5,
+          "polar_protected": 1,
+          "neutral_blocked": 0,
+          "polar_available_weight": 0.5942421006869104,
+          "neutral_available_weight": 2.426215010193641,
+          "polar_protected_weight": 0.5942421006869104,
+          "neutral_blocked_weight": 0.0
+        }
+      },
+      "before": {
+        "cmma_train": {
+          "correct": 328,
+          "n": 930,
+          "macro_f1": 0.3617332011546024,
+          "recall_hits": [
+            145,
+            85,
+            98
+          ],
+          "recall_total": [
+            168,
+            551,
+            211
+          ],
+          "confusion": [
+            [
+              145,
+              8,
+              15,
+              0
+            ],
+            [
+              350,
+              85,
+              116,
+              0
+            ],
+            [
+              92,
+              21,
+              98,
+              0
+            ]
+          ],
+          "source_accuracy": 0.35268817204301073,
+          "changed": 0
+        },
+        "cmma_valid": {
+          "correct": 247,
+          "n": 652,
+          "macro_f1": 0.3858136934070322,
+          "recall_hits": [
+            97,
+            72,
+            78
+          ],
+          "recall_total": [
+            118,
+            388,
+            146
+          ],
+          "confusion": [
+            [
+              97,
+              9,
+              12,
+              0
+            ],
+            [
+              208,
+              72,
+              108,
+              0
+            ],
+            [
+              58,
+              10,
+              78,
+              0
+            ]
+          ],
+          "source_accuracy": 0.38533834586466165,
+          "changed": 0
+        },
+        "chsims_valid": {
+          "correct": 508,
+          "n": 645,
+          "macro_f1": 0.6843536987115587,
+          "recall_hits": [
+            279,
+            27,
+            202
+          ],
+          "recall_total": [
+            323,
+            92,
+            230
+          ],
+          "confusion": [
+            [
+              279,
+              15,
+              29,
+              0
+            ],
+            [
+              33,
+              27,
+              32,
+              0
+            ],
+            [
+              21,
+              7,
+              202,
+              0
+            ]
+          ],
+          "source_accuracy": 0.8291921208258927,
+          "changed": 0
+        },
+        "cmma_valid_extra": {
+          "correct": 43,
+          "n": 96,
+          "macro_f1": 0.44722222222222224,
+          "recall_hits": [
+            21,
+            9,
+            13
+          ],
+          "recall_total": [
+            24,
+            48,
+            24
+          ],
+          "confusion": [
+            [
+              21,
+              1,
+              2,
+              0
+            ],
+            [
+              30,
+              9,
+              9,
+              0
+            ],
+            [
+              9,
+              2,
+              13,
+              0
+            ]
+          ],
+          "source_accuracy": 0.4479166666666667,
+          "changed": 0
+        }
+      },
+      "after": {
+        "cmma_train": {
+          "correct": 328,
+          "n": 930,
+          "macro_f1": 0.3617332011546024,
+          "recall_hits": [
+            145,
+            85,
+            98
+          ],
+          "recall_total": [
+            168,
+            551,
+            211
+          ],
+          "confusion": [
+            [
+              145,
+              8,
+              15,
+              0
+            ],
+            [
+              350,
+              85,
+              116,
+              0
+            ],
+            [
+              92,
+              21,
+              98,
+              0
+            ]
+          ],
+          "source_accuracy": 0.35268817204301073,
+          "changed": 0
+        },
+        "cmma_valid": {
+          "correct": 247,
+          "n": 652,
+          "macro_f1": 0.3858136934070322,
+          "recall_hits": [
+            97,
+            72,
+            78
+          ],
+          "recall_total": [
+            118,
+            388,
+            146
+          ],
+          "confusion": [
+            [
+              97,
+              9,
+              12,
+              0
+            ],
+            [
+              208,
+              72,
+              108,
+              0
+            ],
+            [
+              58,
+              10,
+              78,
+              0
+            ]
+          ],
+          "source_accuracy": 0.38533834586466165,
+          "changed": 0
+        },
+        "chsims_valid": {
+          "correct": 508,
+          "n": 645,
+          "macro_f1": 0.6843536987115587,
+          "recall_hits": [
+            279,
+            27,
+            202
+          ],
+          "recall_total": [
+            323,
+            92,
+            230
+          ],
+          "confusion": [
+            [
+              279,
+              15,
+              29,
+              0
+            ],
+            [
+              33,
+              27,
+              32,
+              0
+            ],
+            [
+              21,
+              7,
+              202,
+              0
+            ]
+          ],
+          "source_accuracy": 0.8291921208258927,
+          "changed": 0
+        },
+        "cmma_valid_extra": {
+          "correct": 43,
+          "n": 96,
+          "macro_f1": 0.44722222222222224,
+          "recall_hits": [
+            21,
+            9,
+            13
+          ],
+          "recall_total": [
+            24,
+            48,
+            24
+          ],
+          "confusion": [
+            [
+              21,
+              1,
+              2,
+              0
+            ],
+            [
+              30,
+              9,
+              9,
+              0
+            ],
+            [
+              9,
+              2,
+              13,
+              0
+            ]
+          ],
+          "source_accuracy": 0.4479166666666667,
+          "changed": 0
+        }
+      }
+    },
+    {
+      "source": "negative",
+      "families": [
+        "visual_audio"
+      ],
+      "stats": {
+        "tried": 114,
+        "safe": 99,
+        "positive_development_challenge": 3
+      },
+      "challenge": {
+        "cmma_train": {
+          "polar_available": 12,
+          "neutral_available": 50,
+          "polar_protected": 0,
+          "neutral_blocked": 2,
+          "polar_available_weight": 6.7266747797585005,
+          "neutral_available_weight": 24.228758947014605,
+          "polar_protected_weight": 0.0,
+          "neutral_blocked_weight": 0.9704206995439013
+        },
+        "cmma_valid": {
+          "polar_available": 11,
+          "neutral_available": 29,
+          "polar_protected": 0,
+          "neutral_blocked": 0,
+          "polar_available_weight": 4.818958117330099,
+          "neutral_available_weight": 9.504168552777358,
+          "polar_protected_weight": 0.0,
+          "neutral_blocked_weight": 0.0
+        },
+        "chsims_valid": {
+          "polar_available": 25,
+          "neutral_available": 7,
+          "polar_protected": 3,
+          "neutral_blocked": 0,
+          "polar_available_weight": 8.03169104358363,
+          "neutral_available_weight": 4.843471261909236,
+          "polar_protected_weight": 0.9243891356406861,
+          "neutral_blocked_weight": 0.0
+        },
+        "cmma_valid_extra": {
+          "polar_available": 0,
+          "neutral_available": 5,
+          "polar_protected": 0,
+          "neutral_blocked": 0,
+          "polar_available_weight": 0.0,
+          "neutral_available_weight": 2.426215010193641,
+          "polar_protected_weight": 0.0,
+          "neutral_blocked_weight": 0.0
+        }
+      },
+      "before": {
+        "cmma_train": {
+          "correct": 328,
+          "n": 930,
+          "macro_f1": 0.3617332011546024,
+          "recall_hits": [
+            145,
+            85,
+            98
+          ],
+          "recall_total": [
+            168,
+            551,
+            211
+          ],
+          "confusion": [
+            [
+              145,
+              8,
+              15,
+              0
+            ],
+            [
+              350,
+              85,
+              116,
+              0
+            ],
+            [
+              92,
+              21,
+              98,
+              0
+            ]
+          ],
+          "source_accuracy": 0.35268817204301073,
+          "changed": 0
+        },
+        "cmma_valid": {
+          "correct": 247,
+          "n": 652,
+          "macro_f1": 0.3858136934070322,
+          "recall_hits": [
+            97,
+            72,
+            78
+          ],
+          "recall_total": [
+            118,
+            388,
+            146
+          ],
+          "confusion": [
+            [
+              97,
+              9,
+              12,
+              0
+            ],
+            [
+              208,
+              72,
+              108,
+              0
+            ],
+            [
+              58,
+              10,
+              78,
+              0
+            ]
+          ],
+          "source_accuracy": 0.38533834586466165,
+          "changed": 0
+        },
+        "chsims_valid": {
+          "correct": 508,
+          "n": 645,
+          "macro_f1": 0.6843536987115587,
+          "recall_hits": [
+            279,
+            27,
+            202
+          ],
+          "recall_total": [
+            323,
+            92,
+            230
+          ],
+          "confusion": [
+            [
+              279,
+              15,
+              29,
+              0
+            ],
+            [
+              33,
+              27,
+              32,
+              0
+            ],
+            [
+              21,
+              7,
+              202,
+              0
+            ]
+          ],
+          "source_accuracy": 0.8291921208258927,
+          "changed": 0
+        },
+        "cmma_valid_extra": {
+          "correct": 43,
+          "n": 96,
+          "macro_f1": 0.44722222222222224,
+          "recall_hits": [
+            21,
+            9,
+            13
+          ],
+          "recall_total": [
+            24,
+            48,
+            24
+          ],
+          "confusion": [
+            [
+              21,
+              1,
+              2,
+              0
+            ],
+            [
+              30,
+              9,
+              9,
+              0
+            ],
+            [
+              9,
+              2,
+              13,
+              0
+            ]
+          ],
+          "source_accuracy": 0.4479166666666667,
+          "changed": 0
+        }
+      },
+      "after": {
+        "cmma_train": {
+          "correct": 328,
+          "n": 930,
+          "macro_f1": 0.3617332011546024,
+          "recall_hits": [
+            145,
+            85,
+            98
+          ],
+          "recall_total": [
+            168,
+            551,
+            211
+          ],
+          "confusion": [
+            [
+              145,
+              8,
+              15,
+              0
+            ],
+            [
+              350,
+              85,
+              116,
+              0
+            ],
+            [
+              92,
+              21,
+              98,
+              0
+            ]
+          ],
+          "source_accuracy": 0.35268817204301073,
+          "changed": 0
+        },
+        "cmma_valid": {
+          "correct": 247,
+          "n": 652,
+          "macro_f1": 0.3858136934070322,
+          "recall_hits": [
+            97,
+            72,
+            78
+          ],
+          "recall_total": [
+            118,
+            388,
+            146
+          ],
+          "confusion": [
+            [
+              97,
+              9,
+              12,
+              0
+            ],
+            [
+              208,
+              72,
+              108,
+              0
+            ],
+            [
+              58,
+              10,
+              78,
+              0
+            ]
+          ],
+          "source_accuracy": 0.38533834586466165,
+          "changed": 0
+        },
+        "chsims_valid": {
+          "correct": 508,
+          "n": 645,
+          "macro_f1": 0.6843536987115587,
+          "recall_hits": [
+            279,
+            27,
+            202
+          ],
+          "recall_total": [
+            323,
+            92,
+            230
+          ],
+          "confusion": [
+            [
+              279,
+              15,
+              29,
+              0
+            ],
+            [
+              33,
+              27,
+              32,
+              0
+            ],
+            [
+              21,
+              7,
+              202,
+              0
+            ]
+          ],
+          "source_accuracy": 0.8291921208258927,
+          "changed": 0
+        },
+        "cmma_valid_extra": {
+          "correct": 43,
+          "n": 96,
+          "macro_f1": 0.44722222222222224,
+          "recall_hits": [
+            21,
+            9,
+            13
+          ],
+          "recall_total": [
+            24,
+            48,
+            24
+          ],
+          "confusion": [
+            [
+              21,
+              1,
+              2,
+              0
+            ],
+            [
+              30,
+              9,
+              9,
+              0
+            ],
+            [
+              9,
+              2,
+              13,
+              0
+            ]
+          ],
+          "source_accuracy": 0.4479166666666667,
+          "changed": 0
+        }
+      }
+    },
+    {
+      "source": "positive",
+      "families": [
+        "text_window",
+        "text_local"
+      ],
+      "stats": {
+        "tried": 228,
+        "safe": 228,
+        "positive_development_challenge": 3
+      },
+      "challenge": {
+        "cmma_train": {
+          "polar_available": 1,
+          "neutral_available": 22,
+          "polar_protected": 0,
+          "neutral_blocked": 0,
+          "polar_available_weight": 1.1,
+          "neutral_available_weight": 10.824748659755171,
+          "polar_protected_weight": 0.0,
+          "neutral_blocked_weight": 0.0
+        },
+        "cmma_valid": {
+          "polar_available": 4,
+          "neutral_available": 15,
+          "polar_protected": 0,
+          "neutral_blocked": 0,
+          "polar_available_weight": 2.156649871332393,
+          "neutral_available_weight": 8.523755867136563,
+          "polar_protected_weight": 0.0,
+          "neutral_blocked_weight": 0.0
+        },
+        "chsims_valid": {
+          "polar_available": 12,
+          "neutral_available": 9,
+          "polar_protected": 1,
+          "neutral_blocked": 0,
+          "polar_available_weight": 5.550834505098575,
+          "neutral_available_weight": 4.372063867658223,
+          "polar_protected_weight": 0.12990362749596904,
+          "neutral_blocked_weight": 0.0
+        },
+        "cmma_valid_extra": {
+          "polar_available": 2,
+          "neutral_available": 2,
+          "polar_protected": 0,
+          "neutral_blocked": 0,
+          "polar_available_weight": 0.696142001742233,
+          "neutral_available_weight": 1.4454074437237492,
+          "polar_protected_weight": 0.0,
+          "neutral_blocked_weight": 0.0
+        }
+      },
+      "before": {
+        "cmma_train": {
+          "correct": 328,
+          "n": 930,
+          "macro_f1": 0.3617332011546024,
+          "recall_hits": [
+            145,
+            85,
+            98
+          ],
+          "recall_total": [
+            168,
+            551,
+            211
+          ],
+          "confusion": [
+            [
+              145,
+              8,
+              15,
+              0
+            ],
+            [
+              350,
+              85,
+              116,
+              0
+            ],
+            [
+              92,
+              21,
+              98,
+              0
+            ]
+          ],
+          "source_accuracy": 0.35268817204301073,
+          "changed": 0
+        },
+        "cmma_valid": {
+          "correct": 247,
+          "n": 652,
+          "macro_f1": 0.3858136934070322,
+          "recall_hits": [
+            97,
+            72,
+            78
+          ],
+          "recall_total": [
+            118,
+            388,
+            146
+          ],
+          "confusion": [
+            [
+              97,
+              9,
+              12,
+              0
+            ],
+            [
+              208,
+              72,
+              108,
+              0
+            ],
+            [
+              58,
+              10,
+              78,
+              0
+            ]
+          ],
+          "source_accuracy": 0.38533834586466165,
+          "changed": 0
+        },
+        "chsims_valid": {
+          "correct": 508,
+          "n": 645,
+          "macro_f1": 0.6843536987115587,
+          "recall_hits": [
+            279,
+            27,
+            202
+          ],
+          "recall_total": [
+            323,
+            92,
+            230
+          ],
+          "confusion": [
+            [
+              279,
+              15,
+              29,
+              0
+            ],
+            [
+              33,
+              27,
+              32,
+              0
+            ],
+            [
+              21,
+              7,
+              202,
+              0
+            ]
+          ],
+          "source_accuracy": 0.8291921208258927,
+          "changed": 0
+        },
+        "cmma_valid_extra": {
+          "correct": 43,
+          "n": 96,
+          "macro_f1": 0.44722222222222224,
+          "recall_hits": [
+            21,
+            9,
+            13
+          ],
+          "recall_total": [
+            24,
+            48,
+            24
+          ],
+          "confusion": [
+            [
+              21,
+              1,
+              2,
+              0
+            ],
+            [
+              30,
+              9,
+              9,
+              0
+            ],
+            [
+              9,
+              2,
+              13,
+              0
+            ]
+          ],
+          "source_accuracy": 0.4479166666666667,
+          "changed": 0
+        }
+      },
+      "after": {
+        "cmma_train": {
+          "correct": 328,
+          "n": 930,
+          "macro_f1": 0.3617332011546024,
+          "recall_hits": [
+            145,
+            85,
+            98
+          ],
+          "recall_total": [
+            168,
+            551,
+            211
+          ],
+          "confusion": [
+            [
+              145,
+              8,
+              15,
+              0
+            ],
+            [
+              350,
+              85,
+              116,
+              0
+            ],
+            [
+              92,
+              21,
+              98,
+              0
+            ]
+          ],
+          "source_accuracy": 0.35268817204301073,
+          "changed": 0
+        },
+        "cmma_valid": {
+          "correct": 247,
+          "n": 652,
+          "macro_f1": 0.3858136934070322,
+          "recall_hits": [
+            97,
+            72,
+            78
+          ],
+          "recall_total": [
+            118,
+            388,
+            146
+          ],
+          "confusion": [
+            [
+              97,
+              9,
+              12,
+              0
+            ],
+            [
+              208,
+              72,
+              108,
+              0
+            ],
+            [
+              58,
+              10,
+              78,
+              0
+            ]
+          ],
+          "source_accuracy": 0.38533834586466165,
+          "changed": 0
+        },
+        "chsims_valid": {
+          "correct": 508,
+          "n": 645,
+          "macro_f1": 0.6843536987115587,
+          "recall_hits": [
+            279,
+            27,
+            202
+          ],
+          "recall_total": [
+            323,
+            92,
+            230
+          ],
+          "confusion": [
+            [
+              279,
+              15,
+              29,
+              0
+            ],
+            [
+              33,
+              27,
+              32,
+              0
+            ],
+            [
+              21,
+              7,
+              202,
+              0
+            ]
+          ],
+          "source_accuracy": 0.8291921208258927,
+          "changed": 0
+        },
+        "cmma_valid_extra": {
+          "correct": 43,
+          "n": 96,
+          "macro_f1": 0.44722222222222224,
+          "recall_hits": [
+            21,
+            9,
+            13
+          ],
+          "recall_total": [
+            24,
+            48,
+            24
+          ],
+          "confusion": [
+            [
+              21,
+              1,
+              2,
+              0
+            ],
+            [
+              30,
+              9,
+              9,
+              0
+            ],
+            [
+              9,
+              2,
+              13,
+              0
+            ]
+          ],
+          "source_accuracy": 0.4479166666666667,
+          "changed": 0
+        }
+      }
+    },
+    {
+      "source": "positive",
+      "families": [
+        "visual_audio"
+      ],
+      "stats": {
+        "tried": 114,
+        "safe": 91,
+        "positive_development_challenge": 0
+      },
+      "challenge": null,
+      "before": {
+        "cmma_train": {
+          "correct": 328,
+          "n": 930,
+          "macro_f1": 0.3617332011546024,
+          "recall_hits": [
+            145,
+            85,
+            98
+          ],
+          "recall_total": [
+            168,
+            551,
+            211
+          ],
+          "confusion": [
+            [
+              145,
+              8,
+              15,
+              0
+            ],
+            [
+              350,
+              85,
+              116,
+              0
+            ],
+            [
+              92,
+              21,
+              98,
+              0
+            ]
+          ],
+          "source_accuracy": 0.35268817204301073,
+          "changed": 0
+        },
+        "cmma_valid": {
+          "correct": 247,
+          "n": 652,
+          "macro_f1": 0.3858136934070322,
+          "recall_hits": [
+            97,
+            72,
+            78
+          ],
+          "recall_total": [
+            118,
+            388,
+            146
+          ],
+          "confusion": [
+            [
+              97,
+              9,
+              12,
+              0
+            ],
+            [
+              208,
+              72,
+              108,
+              0
+            ],
+            [
+              58,
+              10,
+              78,
+              0
+            ]
+          ],
+          "source_accuracy": 0.38533834586466165,
+          "changed": 0
+        },
+        "chsims_valid": {
+          "correct": 508,
+          "n": 645,
+          "macro_f1": 0.6843536987115587,
+          "recall_hits": [
+            279,
+            27,
+            202
+          ],
+          "recall_total": [
+            323,
+            92,
+            230
+          ],
+          "confusion": [
+            [
+              279,
+              15,
+              29,
+              0
+            ],
+            [
+              33,
+              27,
+              32,
+              0
+            ],
+            [
+              21,
+              7,
+              202,
+              0
+            ]
+          ],
+          "source_accuracy": 0.8291921208258927,
+          "changed": 0
+        },
+        "cmma_valid_extra": {
+          "correct": 43,
+          "n": 96,
+          "macro_f1": 0.44722222222222224,
+          "recall_hits": [
+            21,
+            9,
+            13
+          ],
+          "recall_total": [
+            24,
+            48,
+            24
+          ],
+          "confusion": [
+            [
+              21,
+              1,
+              2,
+              0
+            ],
+            [
+              30,
+              9,
+              9,
+              0
+            ],
+            [
+              9,
+              2,
+              13,
+              0
+            ]
+          ],
+          "source_accuracy": 0.4479166666666667,
+          "changed": 0
+        }
+      },
+      "after": {
+        "cmma_train": {
+          "correct": 328,
+          "n": 930,
+          "macro_f1": 0.3617332011546024,
+          "recall_hits": [
+            145,
+            85,
+            98
+          ],
+          "recall_total": [
+            168,
+            551,
+            211
+          ],
+          "confusion": [
+            [
+              145,
+              8,
+              15,
+              0
+            ],
+            [
+              350,
+              85,
+              116,
+              0
+            ],
+            [
+              92,
+              21,
+              98,
+              0
+            ]
+          ],
+          "source_accuracy": 0.35268817204301073,
+          "changed": 0
+        },
+        "cmma_valid": {
+          "correct": 247,
+          "n": 652,
+          "macro_f1": 0.3858136934070322,
+          "recall_hits": [
+            97,
+            72,
+            78
+          ],
+          "recall_total": [
+            118,
+            388,
+            146
+          ],
+          "confusion": [
+            [
+              97,
+              9,
+              12,
+              0
+            ],
+            [
+              208,
+              72,
+              108,
+              0
+            ],
+            [
+              58,
+              10,
+              78,
+              0
+            ]
+          ],
+          "source_accuracy": 0.38533834586466165,
+          "changed": 0
+        },
+        "chsims_valid": {
+          "correct": 508,
+          "n": 645,
+          "macro_f1": 0.6843536987115587,
+          "recall_hits": [
+            279,
+            27,
+            202
+          ],
+          "recall_total": [
+            323,
+            92,
+            230
+          ],
+          "confusion": [
+            [
+              279,
+              15,
+              29,
+              0
+            ],
+            [
+              33,
+              27,
+              32,
+              0
+            ],
+            [
+              21,
+              7,
+              202,
+              0
+            ]
+          ],
+          "source_accuracy": 0.8291921208258927,
+          "changed": 0
+        },
+        "cmma_valid_extra": {
+          "correct": 43,
+          "n": 96,
+          "macro_f1": 0.44722222222222224,
+          "recall_hits": [
+            21,
+            9,
+            13
+          ],
+          "recall_total": [
+            24,
+            48,
+            24
+          ],
+          "confusion": [
+            [
+              21,
+              1,
+              2,
+              0
+            ],
+            [
+              30,
+              9,
+              9,
+              0
+            ],
+            [
+              9,
+              2,
+              13,
+              0
+            ]
+          ],
+          "source_accuracy": 0.4479166666666667,
+          "changed": 0
+        }
+      }
+    }
+  ],
+  "arms": {
+    "cmma_transition_text_protect_only": {
+      "policy": {
+        "veto": [
+          {
+            "source": 0,
+            "feature": "text_local",
+            "minimum": 0.52,
+            "anchor_floor": 0.0
+          },
+          {
+            "source": 0,
+            "feature": "visual_audio",
+            "minimum": 0.52,
+            "anchor_floor": 0.0
+          },
+          {
+            "source": 2,
+            "feature": "text_local",
+            "minimum": 0.52,
+            "anchor_floor": 0.0
+          }
+        ],
+        "recovery": []
+      },
+      "development": {
+        "after": {
+          "cmma_train": {
+            "correct": 328,
+            "n": 930,
+            "macro_f1": 0.3617332011546024,
+            "recall_hits": [
+              145,
+              85,
+              98
+            ],
+            "recall_total": [
+              168,
+              551,
+              211
+            ],
+            "confusion": [
+              [
+                145,
+                8,
+                15,
+                0
+              ],
+              [
+                350,
+                85,
+                116,
+                0
+              ],
+              [
+                92,
+                21,
+                98,
+                0
+              ]
+            ],
+            "source_accuracy": 0.35268817204301073,
+            "changed": 0
+          },
+          "cmma_valid": {
+            "correct": 247,
+            "n": 652,
+            "macro_f1": 0.3858136934070322,
+            "recall_hits": [
+              97,
+              72,
+              78
+            ],
+            "recall_total": [
+              118,
+              388,
+              146
+            ],
+            "confusion": [
+              [
+                97,
+                9,
+                12,
+                0
+              ],
+              [
+                208,
+                72,
+                108,
+                0
+              ],
+              [
+                58,
+                10,
+                78,
+                0
+              ]
+            ],
+            "source_accuracy": 0.38533834586466165,
+            "changed": 0
+          },
+          "chsims_valid": {
+            "correct": 508,
+            "n": 645,
+            "macro_f1": 0.6843536987115587,
+            "recall_hits": [
+              279,
+              27,
+              202
+            ],
+            "recall_total": [
+              323,
+              92,
+              230
+            ],
+            "confusion": [
+              [
+                279,
+                15,
+                29,
+                0
+              ],
+              [
+                33,
+                27,
+                32,
+                0
+              ],
+              [
+                21,
+                7,
+                202,
+                0
+              ]
+            ],
+            "source_accuracy": 0.8291921208258927,
+            "changed": 0
+          },
+          "cmma_valid_extra": {
+            "correct": 43,
+            "n": 96,
+            "macro_f1": 0.44722222222222224,
+            "recall_hits": [
+              21,
+              9,
+              13
+            ],
+            "recall_total": [
+              24,
+              48,
+              24
+            ],
+            "confusion": [
+              [
+                21,
+                1,
+                2,
+                0
+              ],
+              [
+                30,
+                9,
+                9,
+                0
+              ],
+              [
+                9,
+                2,
+                13,
+                0
+              ]
+            ],
+            "source_accuracy": 0.4479166666666667,
+            "changed": 0
+          }
+        }
+      }
+    },
+    "cmma_transition_review": {
+      "policy": {
+        "veto": [
+          {
+            "source": 0,
+            "feature": "text_local",
+            "minimum": 0.52,
+            "anchor_floor": 0.0
+          },
+          {
+            "source": 0,
+            "feature": "visual_audio",
+            "minimum": 0.52,
+            "anchor_floor": 0.0
+          },
+          {
+            "source": 2,
+            "feature": "text_local",
+            "minimum": 0.52,
+            "anchor_floor": 0.0
+          }
+        ],
+        "recovery": [
+          {
+            "target": 0,
+            "evidence": "backed",
+            "strength": 0.4,
+            "gap": 0.42,
+            "widen": 0.0,
+            "first_floor": 0.0,
+            "probability": 0.62,
+            "counter": 0.38,
+            "classifier": {
+              "center": [
+                -0.38069774094474024,
+                -0.2062124995173473,
+                0.23162549893504922,
+                -0.22231581815994536,
+                0.047096060212798135,
+                -0.1564449459302949,
+                -0.20364657184583537,
+                0.05331321143966181,
+                0.056438123312416835,
+                0.005177382331103554,
+                0.0012908089785597765,
+                0.04893927112939046,
+                -0.11557988703970007,
+                -0.0038865733525437762,
+                0.1812503329555104,
+                0.5138268370999195,
+                0.6512274343331743,
+                0.2584338422753541
+              ],
+              "scale": [
+                0.2691403422306115,
+                0.2578123732125221,
+                0.34449710741049167,
+                0.25561134015420095,
+                0.40001337066102266,
+                0.2922963373286742,
+                0.2749373154296487,
+                0.20223050779547103,
+                0.19121766707045812,
+                0.075,
+                0.075,
+                0.33454759341145607,
+                0.19343739156772422,
+                0.075,
+                0.15542937500011866,
+                0.21127117770454823,
+                0.17038800941246715,
+                0.36737506664723574
+              ],
+              "coef": [
+                -0.018661619164813688,
+                0.17221458052912003,
+                -0.21044467024792848,
+                0.0200519923637256,
+                -0.014276888264005777,
+                0.1142117200373121,
+                0.1622592226737278,
+                -0.027126556038062258,
+                -0.12617016483498786,
+                0.09628707254692784,
+                -0.008997687060318196,
+                -0.12011676471081081,
+                0.022475116310739413,
+                -0.10528475960724601,
+                -0.09626608108937744,
+                0.0958141438657355,
+                0.011690552915502857,
+                -0.07945450697584108
+              ],
+              "intercept": -0.2753817616941607,
+              "rows": 104
+            },
+            "mixed": true,
+            "matched": false,
+            "fitting": {
+              "c": 0.025,
+              "groups": 94,
+              "fit_rows": 104,
+              "polar": 14,
+              "neutral": 90
+            }
+          },
+          {
+            "target": 2,
+            "evidence": "backed",
+            "strength": 0.12,
+            "gap": 0.25,
+            "widen": 0.4,
+            "first_floor": 0.05,
+            "probability": 0.72,
+            "counter": 0.38,
+            "classifier": {
+              "center": [
+                -0.32669599059825055,
+                -0.1302117521124911,
+                -0.296344767751941,
+                -0.29451996870290403,
+                -0.25888456392207504,
+                -0.24949974322040844,
+                -0.13809473369444245,
+                -0.0818910184634111,
+                0.0023888901426540893,
+                0.004891411259518072,
+                0.05297563919735401,
+                0.08385007890816099,
+                -0.14131251013651158,
+                0.04808422793783594,
+                0.1538775210022545,
+                0.544936396184057,
+                0.6319922718858199,
+                0.39343219754192865
+              ],
+              "scale": [
+                0.42224996560150035,
+                0.36458669640600255,
+                0.44849642853807775,
+                0.40537258719929903,
+                0.33416127235524107,
+                0.24585098814832984,
+                0.371657699070921,
+                0.24011071506067394,
+                0.26735225108749067,
+                0.075,
+                0.13340780675593852,
+                0.3132484171174464,
+                0.2174977472149557,
+                0.13885924364282284,
+                0.1518053971806751,
+                0.2058529887123885,
+                0.1692917506287546,
+                0.3861470095493629
+              ],
+              "coef": [
+                -0.30865869074938307,
+                0.4140168305314905,
+                0.6066968210501575,
+                0.9958719891909972,
+                -0.0761424964734875,
+                0.16612362080682866,
+                -0.3912571993951149,
+                -0.1220174997441334,
+                0.4269795276995358,
+                -1.2644840020690857,
+                -0.15657908449207872,
+                -0.4218496853031945,
+                0.06138918660158714,
+                0.5325351483222085,
+                -0.3207831139315377,
+                0.9041994088593733,
+                -0.19093328473886886,
+                0.10849228453968184
+              ],
+              "intercept": -0.2775303242063714,
+              "rows": 101
+            },
+            "mixed": false,
+            "matched": true,
+            "fitting": {
+              "c": 2.0,
+              "groups": 101,
+              "fit_rows": 101,
+              "polar": 22,
+              "neutral": 79
+            }
+          }
+        ]
+      },
+      "development": {
+        "stages": [
+          {
+            "target": "negative",
+            "tested": {
+              "tried": 5184,
+              "grouped_protected": 0,
+              "effective": 2514
+            },
+            "before": {
+              "cmma_train": {
+                "correct": 328,
+                "n": 930,
+                "macro_f1": 0.3617332011546024,
+                "recall_hits": [
+                  145,
+                  85,
+                  98
+                ],
+                "recall_total": [
+                  168,
+                  551,
+                  211
+                ],
+                "confusion": [
+                  [
+                    145,
+                    8,
+                    15,
+                    0
+                  ],
+                  [
+                    350,
+                    85,
+                    116,
+                    0
+                  ],
+                  [
+                    92,
+                    21,
+                    98,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.35268817204301073,
+                "changed": 0
+              },
+              "cmma_valid": {
+                "correct": 247,
+                "n": 652,
+                "macro_f1": 0.3858136934070322,
+                "recall_hits": [
+                  97,
+                  72,
+                  78
+                ],
+                "recall_total": [
+                  118,
+                  388,
+                  146
+                ],
+                "confusion": [
+                  [
+                    97,
+                    9,
+                    12,
+                    0
+                  ],
+                  [
+                    208,
+                    72,
+                    108,
+                    0
+                  ],
+                  [
+                    58,
+                    10,
+                    78,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.38533834586466165,
+                "changed": 0
+              },
+              "chsims_valid": {
+                "correct": 508,
+                "n": 645,
+                "macro_f1": 0.6843536987115587,
+                "recall_hits": [
+                  279,
+                  27,
+                  202
+                ],
+                "recall_total": [
+                  323,
+                  92,
+                  230
+                ],
+                "confusion": [
+                  [
+                    279,
+                    15,
+                    29,
+                    0
+                  ],
+                  [
+                    33,
+                    27,
+                    32,
+                    0
+                  ],
+                  [
+                    21,
+                    7,
+                    202,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.8291921208258927,
+                "changed": 0
+              },
+              "cmma_valid_extra": {
+                "correct": 43,
+                "n": 96,
+                "macro_f1": 0.44722222222222224,
+                "recall_hits": [
+                  21,
+                  9,
+                  13
+                ],
+                "recall_total": [
+                  24,
+                  48,
+                  24
+                ],
+                "confusion": [
+                  [
+                    21,
+                    1,
+                    2,
+                    0
+                  ],
+                  [
+                    30,
+                    9,
+                    9,
+                    0
+                  ],
+                  [
+                    9,
+                    2,
+                    13,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.4479166666666667,
+                "changed": 0
+              }
+            },
+            "after": {
+              "cmma_train": {
+                "correct": 328,
+                "n": 930,
+                "macro_f1": 0.3617332011546024,
+                "recall_hits": [
+                  145,
+                  85,
+                  98
+                ],
+                "recall_total": [
+                  168,
+                  551,
+                  211
+                ],
+                "confusion": [
+                  [
+                    145,
+                    8,
+                    15,
+                    0
+                  ],
+                  [
+                    350,
+                    85,
+                    116,
+                    0
+                  ],
+                  [
+                    92,
+                    21,
+                    98,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.35268817204301073,
+                "changed": 0
+              },
+              "cmma_valid": {
+                "correct": 247,
+                "n": 652,
+                "macro_f1": 0.3858136934070322,
+                "recall_hits": [
+                  97,
+                  72,
+                  78
+                ],
+                "recall_total": [
+                  118,
+                  388,
+                  146
+                ],
+                "confusion": [
+                  [
+                    97,
+                    9,
+                    12,
+                    0
+                  ],
+                  [
+                    208,
+                    72,
+                    108,
+                    0
+                  ],
+                  [
+                    58,
+                    10,
+                    78,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.38533834586466165,
+                "changed": 0
+              },
+              "chsims_valid": {
+                "correct": 508,
+                "n": 645,
+                "macro_f1": 0.6843536987115587,
+                "recall_hits": [
+                  279,
+                  27,
+                  202
+                ],
+                "recall_total": [
+                  323,
+                  92,
+                  230
+                ],
+                "confusion": [
+                  [
+                    279,
+                    15,
+                    29,
+                    0
+                  ],
+                  [
+                    33,
+                    27,
+                    32,
+                    0
+                  ],
+                  [
+                    21,
+                    7,
+                    202,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.8291921208258927,
+                "changed": 0
+              },
+              "cmma_valid_extra": {
+                "correct": 43,
+                "n": 96,
+                "macro_f1": 0.44722222222222224,
+                "recall_hits": [
+                  21,
+                  9,
+                  13
+                ],
+                "recall_total": [
+                  24,
+                  48,
+                  24
+                ],
+                "confusion": [
+                  [
+                    21,
+                    1,
+                    2,
+                    0
+                  ],
+                  [
+                    30,
+                    9,
+                    9,
+                    0
+                  ],
+                  [
+                    9,
+                    2,
+                    13,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.4479166666666667,
+                "changed": 0
+              }
+            },
+            "base_data_fallback": {
+              "target": "negative",
+              "tested": {
+                "tried": 5184,
+                "grouped_protected": 12,
+                "effective": 934
+              },
+              "before": {
+                "cmma_train": {
+                  "correct": 328,
+                  "n": 930,
+                  "macro_f1": 0.3617332011546024,
+                  "recall_hits": [
+                    145,
+                    85,
+                    98
+                  ],
+                  "recall_total": [
+                    168,
+                    551,
+                    211
+                  ],
+                  "confusion": [
+                    [
+                      145,
+                      8,
+                      15,
+                      0
+                    ],
+                    [
+                      350,
+                      85,
+                      116,
+                      0
+                    ],
+                    [
+                      92,
+                      21,
+                      98,
+                      0
+                    ]
+                  ],
+                  "source_accuracy": 0.35268817204301073,
+                  "changed": 0
+                },
+                "cmma_valid": {
+                  "correct": 247,
+                  "n": 652,
+                  "macro_f1": 0.3858136934070322,
+                  "recall_hits": [
+                    97,
+                    72,
+                    78
+                  ],
+                  "recall_total": [
+                    118,
+                    388,
+                    146
+                  ],
+                  "confusion": [
+                    [
+                      97,
+                      9,
+                      12,
+                      0
+                    ],
+                    [
+                      208,
+                      72,
+                      108,
+                      0
+                    ],
+                    [
+                      58,
+                      10,
+                      78,
+                      0
+                    ]
+                  ],
+                  "source_accuracy": 0.38533834586466165,
+                  "changed": 0
+                },
+                "chsims_valid": {
+                  "correct": 508,
+                  "n": 645,
+                  "macro_f1": 0.6843536987115587,
+                  "recall_hits": [
+                    279,
+                    27,
+                    202
+                  ],
+                  "recall_total": [
+                    323,
+                    92,
+                    230
+                  ],
+                  "confusion": [
+                    [
+                      279,
+                      15,
+                      29,
+                      0
+                    ],
+                    [
+                      33,
+                      27,
+                      32,
+                      0
+                    ],
+                    [
+                      21,
+                      7,
+                      202,
+                      0
+                    ]
+                  ],
+                  "source_accuracy": 0.8291921208258927,
+                  "changed": 0
+                },
+                "cmma_valid_extra": {
+                  "correct": 43,
+                  "n": 96,
+                  "macro_f1": 0.44722222222222224,
+                  "recall_hits": [
+                    21,
+                    9,
+                    13
+                  ],
+                  "recall_total": [
+                    24,
+                    48,
+                    24
+                  ],
+                  "confusion": [
+                    [
+                      21,
+                      1,
+                      2,
+                      0
+                    ],
+                    [
+                      30,
+                      9,
+                      9,
+                      0
+                    ],
+                    [
+                      9,
+                      2,
+                      13,
+                      0
+                    ]
+                  ],
+                  "source_accuracy": 0.4479166666666667,
+                  "changed": 0
+                }
+              },
+              "after": {
+                "cmma_train": {
+                  "correct": 328,
+                  "n": 930,
+                  "macro_f1": 0.3617332011546024,
+                  "recall_hits": [
+                    145,
+                    85,
+                    98
+                  ],
+                  "recall_total": [
+                    168,
+                    551,
+                    211
+                  ],
+                  "confusion": [
+                    [
+                      145,
+                      8,
+                      15,
+                      0
+                    ],
+                    [
+                      350,
+                      85,
+                      116,
+                      0
+                    ],
+                    [
+                      92,
+                      21,
+                      98,
+                      0
+                    ]
+                  ],
+                  "source_accuracy": 0.35268817204301073,
+                  "changed": 0
+                },
+                "cmma_valid": {
+                  "correct": 247,
+                  "n": 652,
+                  "macro_f1": 0.3858136934070322,
+                  "recall_hits": [
+                    97,
+                    72,
+                    78
+                  ],
+                  "recall_total": [
+                    118,
+                    388,
+                    146
+                  ],
+                  "confusion": [
+                    [
+                      97,
+                      9,
+                      12,
+                      0
+                    ],
+                    [
+                      208,
+                      72,
+                      108,
+                      0
+                    ],
+                    [
+                      58,
+                      10,
+                      78,
+                      0
+                    ]
+                  ],
+                  "source_accuracy": 0.38533834586466165,
+                  "changed": 0
+                },
+                "chsims_valid": {
+                  "correct": 509,
+                  "n": 645,
+                  "macro_f1": 0.6858487036235793,
+                  "recall_hits": [
+                    280,
+                    27,
+                    202
+                  ],
+                  "recall_total": [
+                    323,
+                    92,
+                    230
+                  ],
+                  "confusion": [
+                    [
+                      280,
+                      14,
+                      29,
+                      0
+                    ],
+                    [
+                      33,
+                      27,
+                      32,
+                      0
+                    ],
+                    [
+                      21,
+                      7,
+                      202,
+                      0
+                    ]
+                  ],
+                  "source_accuracy": 0.8308587874925595,
+                  "changed": 0
+                },
+                "cmma_valid_extra": {
+                  "correct": 43,
+                  "n": 96,
+                  "macro_f1": 0.44722222222222224,
+                  "recall_hits": [
+                    21,
+                    9,
+                    13
+                  ],
+                  "recall_total": [
+                    24,
+                    48,
+                    24
+                  ],
+                  "confusion": [
+                    [
+                      21,
+                      1,
+                      2,
+                      0
+                    ],
+                    [
+                      30,
+                      9,
+                      9,
+                      0
+                    ],
+                    [
+                      9,
+                      2,
+                      13,
+                      0
+                    ]
+                  ],
+                  "source_accuracy": 0.4479166666666667,
+                  "changed": 0
+                }
+              }
+            }
+          },
+          {
+            "target": "positive",
+            "tested": {
+              "tried": 5184,
+              "grouped_protected": 672,
+              "effective": 1248
+            },
+            "before": {
+              "cmma_train": {
+                "correct": 328,
+                "n": 930,
+                "macro_f1": 0.3617332011546024,
+                "recall_hits": [
+                  145,
+                  85,
+                  98
+                ],
+                "recall_total": [
+                  168,
+                  551,
+                  211
+                ],
+                "confusion": [
+                  [
+                    145,
+                    8,
+                    15,
+                    0
+                  ],
+                  [
+                    350,
+                    85,
+                    116,
+                    0
+                  ],
+                  [
+                    92,
+                    21,
+                    98,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.35268817204301073,
+                "changed": 0
+              },
+              "cmma_valid": {
+                "correct": 247,
+                "n": 652,
+                "macro_f1": 0.3858136934070322,
+                "recall_hits": [
+                  97,
+                  72,
+                  78
+                ],
+                "recall_total": [
+                  118,
+                  388,
+                  146
+                ],
+                "confusion": [
+                  [
+                    97,
+                    9,
+                    12,
+                    0
+                  ],
+                  [
+                    208,
+                    72,
+                    108,
+                    0
+                  ],
+                  [
+                    58,
+                    10,
+                    78,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.38533834586466165,
+                "changed": 0
+              },
+              "chsims_valid": {
+                "correct": 509,
+                "n": 645,
+                "macro_f1": 0.6858487036235793,
+                "recall_hits": [
+                  280,
+                  27,
+                  202
+                ],
+                "recall_total": [
+                  323,
+                  92,
+                  230
+                ],
+                "confusion": [
+                  [
+                    280,
+                    14,
+                    29,
+                    0
+                  ],
+                  [
+                    33,
+                    27,
+                    32,
+                    0
+                  ],
+                  [
+                    21,
+                    7,
+                    202,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.8308587874925595,
+                "changed": 0
+              },
+              "cmma_valid_extra": {
+                "correct": 43,
+                "n": 96,
+                "macro_f1": 0.44722222222222224,
+                "recall_hits": [
+                  21,
+                  9,
+                  13
+                ],
+                "recall_total": [
+                  24,
+                  48,
+                  24
+                ],
+                "confusion": [
+                  [
+                    21,
+                    1,
+                    2,
+                    0
+                  ],
+                  [
+                    30,
+                    9,
+                    9,
+                    0
+                  ],
+                  [
+                    9,
+                    2,
+                    13,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.4479166666666667,
+                "changed": 0
+              }
+            },
+            "after": {
+              "cmma_train": {
+                "correct": 328,
+                "n": 930,
+                "macro_f1": 0.3617332011546024,
+                "recall_hits": [
+                  145,
+                  85,
+                  98
+                ],
+                "recall_total": [
+                  168,
+                  551,
+                  211
+                ],
+                "confusion": [
+                  [
+                    145,
+                    8,
+                    15,
+                    0
+                  ],
+                  [
+                    350,
+                    85,
+                    116,
+                    0
+                  ],
+                  [
+                    92,
+                    21,
+                    98,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.35268817204301073,
+                "changed": 0
+              },
+              "cmma_valid": {
+                "correct": 247,
+                "n": 652,
+                "macro_f1": 0.3858136934070322,
+                "recall_hits": [
+                  97,
+                  72,
+                  78
+                ],
+                "recall_total": [
+                  118,
+                  388,
+                  146
+                ],
+                "confusion": [
+                  [
+                    97,
+                    9,
+                    12,
+                    0
+                  ],
+                  [
+                    208,
+                    72,
+                    108,
+                    0
+                  ],
+                  [
+                    58,
+                    10,
+                    78,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.38533834586466165,
+                "changed": 0
+              },
+              "chsims_valid": {
+                "correct": 510,
+                "n": 645,
+                "macro_f1": 0.6875702551116077,
+                "recall_hits": [
+                  280,
+                  27,
+                  203
+                ],
+                "recall_total": [
+                  323,
+                  92,
+                  230
+                ],
+                "confusion": [
+                  [
+                    280,
+                    14,
+                    29,
+                    0
+                  ],
+                  [
+                    33,
+                    27,
+                    32,
+                    0
+                  ],
+                  [
+                    21,
+                    6,
+                    203,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.8317847134184855,
+                "changed": 0
+              },
+              "cmma_valid_extra": {
+                "correct": 43,
+                "n": 96,
+                "macro_f1": 0.44722222222222224,
+                "recall_hits": [
+                  21,
+                  9,
+                  13
+                ],
+                "recall_total": [
+                  24,
+                  48,
+                  24
+                ],
+                "confusion": [
+                  [
+                    21,
+                    1,
+                    2,
+                    0
+                  ],
+                  [
+                    30,
+                    9,
+                    9,
+                    0
+                  ],
+                  [
+                    9,
+                    2,
+                    13,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.4479166666666667,
+                "changed": 0
+              }
+            }
+          }
+        ],
+        "after": {
+          "cmma_train": {
+            "correct": 328,
+            "n": 930,
+            "macro_f1": 0.3617332011546024,
+            "recall_hits": [
+              145,
+              85,
+              98
+            ],
+            "recall_total": [
+              168,
+              551,
+              211
+            ],
+            "confusion": [
+              [
+                145,
+                8,
+                15,
+                0
+              ],
+              [
+                350,
+                85,
+                116,
+                0
+              ],
+              [
+                92,
+                21,
+                98,
+                0
+              ]
+            ],
+            "source_accuracy": 0.35268817204301073,
+            "changed": 0
+          },
+          "cmma_valid": {
+            "correct": 247,
+            "n": 652,
+            "macro_f1": 0.3858136934070322,
+            "recall_hits": [
+              97,
+              72,
+              78
+            ],
+            "recall_total": [
+              118,
+              388,
+              146
+            ],
+            "confusion": [
+              [
+                97,
+                9,
+                12,
+                0
+              ],
+              [
+                208,
+                72,
+                108,
+                0
+              ],
+              [
+                58,
+                10,
+                78,
+                0
+              ]
+            ],
+            "source_accuracy": 0.38533834586466165,
+            "changed": 0
+          },
+          "chsims_valid": {
+            "correct": 510,
+            "n": 645,
+            "macro_f1": 0.6875702551116077,
+            "recall_hits": [
+              280,
+              27,
+              203
+            ],
+            "recall_total": [
+              323,
+              92,
+              230
+            ],
+            "confusion": [
+              [
+                280,
+                14,
+                29,
+                0
+              ],
+              [
+                33,
+                27,
+                32,
+                0
+              ],
+              [
+                21,
+                6,
+                203,
+                0
+              ]
+            ],
+            "source_accuracy": 0.8317847134184855,
+            "changed": 0
+          },
+          "cmma_valid_extra": {
+            "correct": 43,
+            "n": 96,
+            "macro_f1": 0.44722222222222224,
+            "recall_hits": [
+              21,
+              9,
+              13
+            ],
+            "recall_total": [
+              24,
+              48,
+              24
+            ],
+            "confusion": [
+              [
+                21,
+                1,
+                2,
+                0
+              ],
+              [
+                30,
+                9,
+                9,
+                0
+              ],
+              [
+                9,
+                2,
+                13,
+                0
+              ]
+            ],
+            "source_accuracy": 0.4479166666666667,
+            "changed": 0
+          }
+        }
+      }
+    },
+    "cmma_transition_without_match": {
+      "policy": {
+        "veto": [
+          {
+            "source": 0,
+            "feature": "text_local",
+            "minimum": 0.52,
+            "anchor_floor": 0.0
+          },
+          {
+            "source": 0,
+            "feature": "visual_audio",
+            "minimum": 0.52,
+            "anchor_floor": 0.0
+          },
+          {
+            "source": 2,
+            "feature": "text_local",
+            "minimum": 0.52,
+            "anchor_floor": 0.0
+          }
+        ],
+        "recovery": [
+          {
+            "target": 0,
+            "evidence": "backed",
+            "strength": 0.4,
+            "gap": 0.42,
+            "widen": 0.0,
+            "first_floor": 0.0,
+            "probability": 0.62,
+            "counter": 0.38,
+            "classifier": {
+              "center": [
+                -0.38069774094474024,
+                -0.2062124995173473,
+                0.23162549893504922,
+                -0.22231581815994536,
+                0.047096060212798135,
+                -0.1564449459302949,
+                -0.20364657184583537,
+                0.05331321143966181,
+                0.056438123312416835,
+                0.005177382331103554,
+                0.0012908089785597765,
+                0.04893927112939046,
+                -0.11557988703970007,
+                -0.0038865733525437762,
+                0.1812503329555104,
+                0.5138268370999195,
+                0.6512274343331743,
+                0.2584338422753541
+              ],
+              "scale": [
+                0.2691403422306115,
+                0.2578123732125221,
+                0.34449710741049167,
+                0.25561134015420095,
+                0.40001337066102266,
+                0.2922963373286742,
+                0.2749373154296487,
+                0.20223050779547103,
+                0.19121766707045812,
+                0.075,
+                0.075,
+                0.33454759341145607,
+                0.19343739156772422,
+                0.075,
+                0.15542937500011866,
+                0.21127117770454823,
+                0.17038800941246715,
+                0.36737506664723574
+              ],
+              "coef": [
+                -0.018661619164813688,
+                0.17221458052912003,
+                -0.21044467024792848,
+                0.0200519923637256,
+                -0.014276888264005777,
+                0.1142117200373121,
+                0.1622592226737278,
+                -0.027126556038062258,
+                -0.12617016483498786,
+                0.09628707254692784,
+                -0.008997687060318196,
+                -0.12011676471081081,
+                0.022475116310739413,
+                -0.10528475960724601,
+                -0.09626608108937744,
+                0.0958141438657355,
+                0.011690552915502857,
+                -0.07945450697584108
+              ],
+              "intercept": -0.2753817616941607,
+              "rows": 104
+            },
+            "mixed": true,
+            "matched": false,
+            "fitting": {
+              "c": 0.025,
+              "groups": 94,
+              "fit_rows": 104,
+              "polar": 14,
+              "neutral": 90
+            }
+          },
+          {
+            "target": 2,
+            "evidence": "backed",
+            "strength": 0.12,
+            "gap": 0.25,
+            "widen": 0.4,
+            "first_floor": 0.05,
+            "probability": 0.72,
+            "counter": 0.38,
+            "classifier": {
+              "center": [
+                -0.3263708695138352,
+                -0.21517918354977408,
+                -0.4199013341467131,
+                -0.3935550958951241,
+                -0.33180677352867305,
+                -0.24078249502692584,
+                -0.31192048436082515,
+                -0.0861002811524376,
+                -0.09144912036162345,
+                0.0059568671774329,
+                0.001286634263078033,
+                0.03881442700149444,
+                -0.11918311297604291,
+                -0.004670232914354867,
+                0.18280429363195422,
+                0.5352392405879249,
+                0.6476145433323117,
+                0.2722396514568901
+              ],
+              "scale": [
+                0.34649930245310984,
+                0.26824078014535463,
+                0.3117718335366706,
+                0.19755377541712005,
+                0.30590312389930396,
+                0.28283117497066307,
+                0.2324706401843511,
+                0.22380489003651802,
+                0.19994228577119433,
+                0.075,
+                0.075,
+                0.34245753463213496,
+                0.1965089341498451,
+                0.075,
+                0.15455330702488554,
+                0.2150858912124896,
+                0.16875429604473066,
+                0.38027239076638397
+              ],
+              "coef": [
+                0.026389450785943864,
+                0.002794092072706731,
+                0.3669642217104523,
+                0.017741117949799143,
+                0.2696111698436593,
+                -0.06445384627317216,
+                0.06675567180255608,
+                -0.2743529639448406,
+                -0.014598556294621133,
+                -0.14222964716798048,
+                0.1059902841791356,
+                -0.37793228133480633,
+                0.010742844047196182,
+                0.24821993134711595,
+                -0.13841215491028291,
+                0.4856345273998176,
+                -0.01378389055364684,
+                -0.16630250637168775
+              ],
+              "intercept": -0.29816032950481386,
+              "rows": 109
+            },
+            "mixed": true,
+            "matched": false,
+            "fitting": {
+              "c": 0.12,
+              "groups": 101,
+              "fit_rows": 109,
+              "polar": 19,
+              "neutral": 90
+            }
+          }
+        ]
+      },
+      "development": {
+        "stages": [
+          {
+            "target": "negative",
+            "tested": {
+              "tried": 5184,
+              "grouped_protected": 12,
+              "effective": 934
+            },
+            "before": {
+              "cmma_train": {
+                "correct": 328,
+                "n": 930,
+                "macro_f1": 0.3617332011546024,
+                "recall_hits": [
+                  145,
+                  85,
+                  98
+                ],
+                "recall_total": [
+                  168,
+                  551,
+                  211
+                ],
+                "confusion": [
+                  [
+                    145,
+                    8,
+                    15,
+                    0
+                  ],
+                  [
+                    350,
+                    85,
+                    116,
+                    0
+                  ],
+                  [
+                    92,
+                    21,
+                    98,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.35268817204301073,
+                "changed": 0
+              },
+              "cmma_valid": {
+                "correct": 247,
+                "n": 652,
+                "macro_f1": 0.3858136934070322,
+                "recall_hits": [
+                  97,
+                  72,
+                  78
+                ],
+                "recall_total": [
+                  118,
+                  388,
+                  146
+                ],
+                "confusion": [
+                  [
+                    97,
+                    9,
+                    12,
+                    0
+                  ],
+                  [
+                    208,
+                    72,
+                    108,
+                    0
+                  ],
+                  [
+                    58,
+                    10,
+                    78,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.38533834586466165,
+                "changed": 0
+              },
+              "chsims_valid": {
+                "correct": 508,
+                "n": 645,
+                "macro_f1": 0.6843536987115587,
+                "recall_hits": [
+                  279,
+                  27,
+                  202
+                ],
+                "recall_total": [
+                  323,
+                  92,
+                  230
+                ],
+                "confusion": [
+                  [
+                    279,
+                    15,
+                    29,
+                    0
+                  ],
+                  [
+                    33,
+                    27,
+                    32,
+                    0
+                  ],
+                  [
+                    21,
+                    7,
+                    202,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.8291921208258927,
+                "changed": 0
+              },
+              "cmma_valid_extra": {
+                "correct": 43,
+                "n": 96,
+                "macro_f1": 0.44722222222222224,
+                "recall_hits": [
+                  21,
+                  9,
+                  13
+                ],
+                "recall_total": [
+                  24,
+                  48,
+                  24
+                ],
+                "confusion": [
+                  [
+                    21,
+                    1,
+                    2,
+                    0
+                  ],
+                  [
+                    30,
+                    9,
+                    9,
+                    0
+                  ],
+                  [
+                    9,
+                    2,
+                    13,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.4479166666666667,
+                "changed": 0
+              }
+            },
+            "after": {
+              "cmma_train": {
+                "correct": 328,
+                "n": 930,
+                "macro_f1": 0.3617332011546024,
+                "recall_hits": [
+                  145,
+                  85,
+                  98
+                ],
+                "recall_total": [
+                  168,
+                  551,
+                  211
+                ],
+                "confusion": [
+                  [
+                    145,
+                    8,
+                    15,
+                    0
+                  ],
+                  [
+                    350,
+                    85,
+                    116,
+                    0
+                  ],
+                  [
+                    92,
+                    21,
+                    98,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.35268817204301073,
+                "changed": 0
+              },
+              "cmma_valid": {
+                "correct": 247,
+                "n": 652,
+                "macro_f1": 0.3858136934070322,
+                "recall_hits": [
+                  97,
+                  72,
+                  78
+                ],
+                "recall_total": [
+                  118,
+                  388,
+                  146
+                ],
+                "confusion": [
+                  [
+                    97,
+                    9,
+                    12,
+                    0
+                  ],
+                  [
+                    208,
+                    72,
+                    108,
+                    0
+                  ],
+                  [
+                    58,
+                    10,
+                    78,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.38533834586466165,
+                "changed": 0
+              },
+              "chsims_valid": {
+                "correct": 509,
+                "n": 645,
+                "macro_f1": 0.6858487036235793,
+                "recall_hits": [
+                  280,
+                  27,
+                  202
+                ],
+                "recall_total": [
+                  323,
+                  92,
+                  230
+                ],
+                "confusion": [
+                  [
+                    280,
+                    14,
+                    29,
+                    0
+                  ],
+                  [
+                    33,
+                    27,
+                    32,
+                    0
+                  ],
+                  [
+                    21,
+                    7,
+                    202,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.8308587874925595,
+                "changed": 0
+              },
+              "cmma_valid_extra": {
+                "correct": 43,
+                "n": 96,
+                "macro_f1": 0.44722222222222224,
+                "recall_hits": [
+                  21,
+                  9,
+                  13
+                ],
+                "recall_total": [
+                  24,
+                  48,
+                  24
+                ],
+                "confusion": [
+                  [
+                    21,
+                    1,
+                    2,
+                    0
+                  ],
+                  [
+                    30,
+                    9,
+                    9,
+                    0
+                  ],
+                  [
+                    9,
+                    2,
+                    13,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.4479166666666667,
+                "changed": 0
+              }
+            }
+          },
+          {
+            "target": "positive",
+            "tested": {
+              "tried": 5184,
+              "grouped_protected": 144,
+              "effective": 768
+            },
+            "before": {
+              "cmma_train": {
+                "correct": 328,
+                "n": 930,
+                "macro_f1": 0.3617332011546024,
+                "recall_hits": [
+                  145,
+                  85,
+                  98
+                ],
+                "recall_total": [
+                  168,
+                  551,
+                  211
+                ],
+                "confusion": [
+                  [
+                    145,
+                    8,
+                    15,
+                    0
+                  ],
+                  [
+                    350,
+                    85,
+                    116,
+                    0
+                  ],
+                  [
+                    92,
+                    21,
+                    98,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.35268817204301073,
+                "changed": 0
+              },
+              "cmma_valid": {
+                "correct": 247,
+                "n": 652,
+                "macro_f1": 0.3858136934070322,
+                "recall_hits": [
+                  97,
+                  72,
+                  78
+                ],
+                "recall_total": [
+                  118,
+                  388,
+                  146
+                ],
+                "confusion": [
+                  [
+                    97,
+                    9,
+                    12,
+                    0
+                  ],
+                  [
+                    208,
+                    72,
+                    108,
+                    0
+                  ],
+                  [
+                    58,
+                    10,
+                    78,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.38533834586466165,
+                "changed": 0
+              },
+              "chsims_valid": {
+                "correct": 509,
+                "n": 645,
+                "macro_f1": 0.6858487036235793,
+                "recall_hits": [
+                  280,
+                  27,
+                  202
+                ],
+                "recall_total": [
+                  323,
+                  92,
+                  230
+                ],
+                "confusion": [
+                  [
+                    280,
+                    14,
+                    29,
+                    0
+                  ],
+                  [
+                    33,
+                    27,
+                    32,
+                    0
+                  ],
+                  [
+                    21,
+                    7,
+                    202,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.8308587874925595,
+                "changed": 0
+              },
+              "cmma_valid_extra": {
+                "correct": 43,
+                "n": 96,
+                "macro_f1": 0.44722222222222224,
+                "recall_hits": [
+                  21,
+                  9,
+                  13
+                ],
+                "recall_total": [
+                  24,
+                  48,
+                  24
+                ],
+                "confusion": [
+                  [
+                    21,
+                    1,
+                    2,
+                    0
+                  ],
+                  [
+                    30,
+                    9,
+                    9,
+                    0
+                  ],
+                  [
+                    9,
+                    2,
+                    13,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.4479166666666667,
+                "changed": 0
+              }
+            },
+            "after": {
+              "cmma_train": {
+                "correct": 328,
+                "n": 930,
+                "macro_f1": 0.3617332011546024,
+                "recall_hits": [
+                  145,
+                  85,
+                  98
+                ],
+                "recall_total": [
+                  168,
+                  551,
+                  211
+                ],
+                "confusion": [
+                  [
+                    145,
+                    8,
+                    15,
+                    0
+                  ],
+                  [
+                    350,
+                    85,
+                    116,
+                    0
+                  ],
+                  [
+                    92,
+                    21,
+                    98,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.35268817204301073,
+                "changed": 0
+              },
+              "cmma_valid": {
+                "correct": 247,
+                "n": 652,
+                "macro_f1": 0.3858136934070322,
+                "recall_hits": [
+                  97,
+                  72,
+                  78
+                ],
+                "recall_total": [
+                  118,
+                  388,
+                  146
+                ],
+                "confusion": [
+                  [
+                    97,
+                    9,
+                    12,
+                    0
+                  ],
+                  [
+                    208,
+                    72,
+                    108,
+                    0
+                  ],
+                  [
+                    58,
+                    10,
+                    78,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.38533834586466165,
+                "changed": 0
+              },
+              "chsims_valid": {
+                "correct": 510,
+                "n": 645,
+                "macro_f1": 0.6875702551116077,
+                "recall_hits": [
+                  280,
+                  27,
+                  203
+                ],
+                "recall_total": [
+                  323,
+                  92,
+                  230
+                ],
+                "confusion": [
+                  [
+                    280,
+                    14,
+                    29,
+                    0
+                  ],
+                  [
+                    33,
+                    27,
+                    32,
+                    0
+                  ],
+                  [
+                    21,
+                    6,
+                    203,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.8317847134184855,
+                "changed": 0
+              },
+              "cmma_valid_extra": {
+                "correct": 43,
+                "n": 96,
+                "macro_f1": 0.44722222222222224,
+                "recall_hits": [
+                  21,
+                  9,
+                  13
+                ],
+                "recall_total": [
+                  24,
+                  48,
+                  24
+                ],
+                "confusion": [
+                  [
+                    21,
+                    1,
+                    2,
+                    0
+                  ],
+                  [
+                    30,
+                    9,
+                    9,
+                    0
+                  ],
+                  [
+                    9,
+                    2,
+                    13,
+                    0
+                  ]
+                ],
+                "source_accuracy": 0.4479166666666667,
+                "changed": 0
+              }
+            }
+          }
+        ],
+        "after": {
+          "cmma_train": {
+            "correct": 328,
+            "n": 930,
+            "macro_f1": 0.3617332011546024,
+            "recall_hits": [
+              145,
+              85,
+              98
+            ],
+            "recall_total": [
+              168,
+              551,
+              211
+            ],
+            "confusion": [
+              [
+                145,
+                8,
+                15,
+                0
+              ],
+              [
+                350,
+                85,
+                116,
+                0
+              ],
+              [
+                92,
+                21,
+                98,
+                0
+              ]
+            ],
+            "source_accuracy": 0.35268817204301073,
+            "changed": 0
+          },
+          "cmma_valid": {
+            "correct": 247,
+            "n": 652,
+            "macro_f1": 0.3858136934070322,
+            "recall_hits": [
+              97,
+              72,
+              78
+            ],
+            "recall_total": [
+              118,
+              388,
+              146
+            ],
+            "confusion": [
+              [
+                97,
+                9,
+                12,
+                0
+              ],
+              [
+                208,
+                72,
+                108,
+                0
+              ],
+              [
+                58,
+                10,
+                78,
+                0
+              ]
+            ],
+            "source_accuracy": 0.38533834586466165,
+            "changed": 0
+          },
+          "chsims_valid": {
+            "correct": 510,
+            "n": 645,
+            "macro_f1": 0.6875702551116077,
+            "recall_hits": [
+              280,
+              27,
+              203
+            ],
+            "recall_total": [
+              323,
+              92,
+              230
+            ],
+            "confusion": [
+              [
+                280,
+                14,
+                29,
+                0
+              ],
+              [
+                33,
+                27,
+                32,
+                0
+              ],
+              [
+                21,
+                6,
+                203,
+                0
+              ]
+            ],
+            "source_accuracy": 0.8317847134184855,
+            "changed": 0
+          },
+          "cmma_valid_extra": {
+            "correct": 43,
+            "n": 96,
+            "macro_f1": 0.44722222222222224,
+            "recall_hits": [
+              21,
+              9,
+              13
+            ],
+            "recall_total": [
+              24,
+              48,
+              24
+            ],
+            "confusion": [
+              [
+                21,
+                1,
+                2,
+                0
+              ],
+              [
+                30,
+                9,
+                9,
+                0
+              ],
+              [
+                9,
+                2,
+                13,
+                0
+              ]
+            ],
+            "source_accuracy": 0.4479166666666667,
+            "changed": 0
+          }
+        }
+      }
+    }
+  }
+}
