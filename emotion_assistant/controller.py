@@ -9,6 +9,7 @@ import csv
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import sys
 import threading
 import time
 import uuid
@@ -18,6 +19,7 @@ from PySide6.QtCore import QObject, QTimer, Signal, Slot, Qt
 from .capture import CaptureConfig, CaptureRuntime, invalid_observation
 from .core import FusionEngine, InterventionFlow
 from .content_timeline import LiveContentTimeline
+from .live_teacher_queue import LiveTeacherQueue
 from .paths import DATA, MODELS
 from .storage import Store
 from .regulation import ACTIVITIES, NEEDS, evaluate_outcome, summarize_feedback
@@ -46,6 +48,7 @@ class Controller(QObject):
     fusion_ready = Signal(dict)
     transcript_ready = Signal(dict)
     content_ready = Signal(dict)
+    live_teacher_ready = Signal(dict)
     status_changed = Signal(str)
     session_changed = Signal(dict)
     devices_ready = Signal(dict)
@@ -75,6 +78,9 @@ class Controller(QObject):
         self._observation_slots = threading.BoundedSemaphore(192)
         self._last_write_warning = 0.0
         self.background = ThreadPoolExecutor(max_workers=2, thread_name_prefix="app-background")
+        self._live_teacher = LiveTeacherQueue(self)
+        self._live_teacher.updated.connect(self.live_teacher_ready)
+        self._live_teacher_enabled = False
         self._event_received.connect(self._handle_event)
         self._stopped.connect(self._finish_stop)
         self._history_received.connect(self.history_ready)
@@ -221,16 +227,26 @@ class Controller(QObject):
     def refresh_devices(self):
         def detect():
             result = {"cameras": [], "microphones": [], "errors": []}
+            if sys.platform == "win32":
+                try:
+                    from .camera_devices import list_directshow_cameras
+
+                    result["cameras"] = list_directshow_cameras()
+                except Exception as exc:
+                    result["errors"].append(f"DirectShow 摄像头枚举：{type(exc).__name__}")
             try:
-                from PySide6.QtMultimedia import QMediaDevices
-                result["cameras"] = [{"index": index, "name": item.description()}
-                                     for index, item in enumerate(QMediaDevices.videoInputs())]
+                if not result["cameras"]:
+                    from PySide6.QtMultimedia import QMediaDevices
+
+                    result["cameras"] = [{"index": index, "name": item.description()}
+                                         for index, item in enumerate(QMediaDevices.videoInputs())]
             except Exception as exc:
                 result["errors"].append(f"摄像头枚举：{type(exc).__name__}")
             try:
                 import sounddevice as sd
                 devices = sd.query_devices()
-                result["microphones"] = [{"index": i, "name": d["name"]}
+                hosts = sd.query_hostapis()
+                result["microphones"] = [{"index": i, "name": f'{d["name"]} · {hosts[d["hostapi"]]["name"]}'}
                                          for i, d in enumerate(devices) if d["max_input_channels"] > 0]
             except Exception as exc:
                 result["errors"].append(f"麦克风枚举：{type(exc).__name__}")
@@ -449,6 +465,9 @@ class Controller(QObject):
         if self.state != "running" or not self.session_id:
             return
         kind = event.get("kind")
+        if kind == "teacher_clip":
+            self._enqueue_live_teacher(event)
+            return
         if (self.mode == "real" and kind in ("observation", "utterance") and "generation" in event
                 and (self.runtime is None or not self.runtime.accepts_result(event))):
             return
@@ -573,24 +592,33 @@ class Controller(QObject):
     def set_live_teacher_capture(self, enabled):
         runtime = self.runtime
         teacher = getattr(runtime, "teacher_capture", None)
-        if teacher is None:
-            return False
-        allowed = bool(enabled and self.mode != "simulation" and self.state == "running" and self.transcript_allowed
-                       and not runtime.stop_event.is_set())
-        teacher.enable(allowed)
+        allowed = bool(enabled and teacher is not None and self.mode != "simulation"
+                       and self.state == "running" and self.transcript_allowed
+                       and runtime.microphone is not None and not runtime.stop_event.is_set())
+        self._live_teacher_enabled = allowed
+        if teacher is not None:
+            teacher.enable(allowed, accept_after=time.monotonic() - runtime.origin)
+        if not allowed:
+            self._live_teacher.clear()
         return allowed
 
-    def live_teacher_snapshot(self, segment_id):
+    def _enqueue_live_teacher(self, event):
         runtime = self.runtime
-        teacher = getattr(runtime, "teacher_capture", None)
-        if teacher is None or self.state != "running" or not self.transcript_allowed:
-            return None
-        return teacher.snapshot(segment_id, time.monotonic() - runtime.origin)
+        metadata = event["teacher_clip"]
+        if (runtime is None or not self._live_teacher_enabled or self.mode != "real" or not self.transcript_allowed
+                or metadata["session_id"] != self.session_id or not runtime.accepts_result(event)):
+            return
+        clip = runtime.teacher_capture.snapshot(metadata["segment_id"], time.monotonic() - runtime.origin, consume=True)
+        if clip is None:
+            self.live_teacher_ready.emit({**metadata, "state": "skipped", "reason": "本段现场声画已无法读取。"})
+        else:
+            self._live_teacher.enqueue(metadata, clip)
 
     def set_transcript_allowed(self, allowed):
         if allowed is not False or self.state not in ("running", "paused"):
             return
         self.transcript_allowed = False
+        self.set_live_teacher_capture(False)
         self._clear_content(time.monotonic() - self.started)
         if self.runtime:
             try:
@@ -690,6 +718,7 @@ class Controller(QObject):
     def pause_session(self, paused):
         if self.state not in ("running", "paused"):
             return
+        self.set_live_teacher_capture(False)
         if self.trial:
             if paused:
                 self._freeze_trial_exposure()
@@ -1508,6 +1537,8 @@ class Controller(QObject):
         if self.flow.state in ("confirming", "ready", "running") and self.session_id:
             self.cancel_activity(reason="app_closed")
         self.closed = True
+        self.set_live_teacher_capture(False)
+        self._live_teacher.close()
         self._clear_content()
         if self.runtime:
             self.runtime.stop()

@@ -207,6 +207,22 @@ def camera_process(index, origin, stop, pause, frame_queue, status_queue):
             capture.release()
 
 
+def input_capture_format(info, host_api):
+    """Use the integer PCM format required by Windows kernel-streaming inputs."""
+    if host_api == "Windows WDM-KS":
+        return min(2, int(info["max_input_channels"])), "int16", 32768.
+    return 1, "float32", 1.
+
+
+def capture_block_start(elapsed, adc_time, stream_time, frames, rate, next_sample, *, trust_adc):
+    offset = adc_time - stream_time
+    if trust_adc and math.isfinite(offset) and abs(offset) <= 10.:
+        return elapsed + offset
+    if next_sample is not None:
+        return next_sample
+    return elapsed - frames / rate
+
+
 def audio_process(device, model_dir, origin, stop, pause, segment_queue, status_queue):
     import sounddevice as sd
     import soxr
@@ -222,30 +238,37 @@ def audio_process(device, model_dir, origin, stop, pause, segment_queue, status_
         try:
             info = sd.query_devices(device, "input")
             rate = int(info["default_samplerate"])
+            host_api = sd.query_hostapis(info["hostapi"])["name"]
+            channels, dtype, pcm_scale = input_capture_format(info, host_api)
+            trust_adc = host_api != "Windows WDM-KS"
             blocksize = round(rate * 0.032)
             ring = np.zeros((128, blocksize), np.float32)
             stamps = np.zeros(128, np.float64)
             positions = [0, 0]  # write / read, monotonic indices
             drops = [0]
             ring_lock = threading.Lock()
+            next_sample = None
 
             def callback(indata, frames, timing, status):
                 # Only copies into preallocated buffers. No model, file I/O or waits.
+                nonlocal next_sample
                 if frames != blocksize or not ring_lock.acquire(blocking=False):
+                    next_sample = None
                     drops[0] += 1
                     return
                 try:
                     if positions[0] - positions[1] >= len(ring):
+                        next_sample = None
                         drops[0] += 1
                         return
                     index = positions[0] % len(ring)
                     np.copyto(ring[index], indata[:, 0])
-                    # Both PortAudio fields use the same device clock; map ADC time
-                    # into our monotonic session clock rather than callback arrival.
-                    offset = float(timing.inputBufferAdcTime) - float(timing.currentTime)
-                    if not np.isfinite(offset) or abs(offset) > 10:
-                        offset = -frames / rate
-                    stamps[index] = time.monotonic() - origin + offset
+                    # Kernel-streaming callbacks can arrive in bursts with an
+                    # unrelated ADC time. Advance that timeline by sample count.
+                    stamps[index] = capture_block_start(
+                        time.monotonic() - origin, float(timing.inputBufferAdcTime), float(timing.currentTime),
+                        frames, rate, None if status else next_sample, trust_adc=trust_adc)
+                    next_sample = None if status else stamps[index] + frames / rate
                     positions[0] += 1
                     if status:
                         drops[0] += 1
@@ -260,9 +283,10 @@ def audio_process(device, model_dir, origin, stop, pause, segment_queue, status_
             expected_native = None
             output_origin = None
             output_count = 0
-            with sd.InputStream(device=device, samplerate=rate, channels=1, dtype="float32",
+            with sd.InputStream(device=device, samplerate=rate, channels=channels, dtype=dtype,
                                 blocksize=blocksize, callback=callback) as stream:
-                _offer(status_queue, {"kind": "info", "message": f"麦克风已启动：{rate} Hz → 16000 Hz；Silero语音分段"})
+                last_input = time.monotonic()
+                _offer(status_queue, {"kind": "info", "message": f"麦克风已启动：{rate} Hz，{channels} 声道 {dtype} → 16000 Hz；Silero语音分段"})
                 while not stop.is_set() and not pause.is_set():
                     item = None
                     with ring_lock:
@@ -287,9 +311,14 @@ def audio_process(device, model_dir, origin, stop, pause, segment_queue, status_
                     if item is None:
                         if not stream.active:
                             raise RuntimeError("audio stream disconnected")
+                        if time.monotonic() - last_input > 5.:
+                            raise RuntimeError("audio stream has not delivered samples")
                         stop.wait(0.005)
                         continue
                     samples, stamp = item
+                    last_input = time.monotonic()
+                    if pcm_scale != 1.:
+                        samples /= pcm_scale
                     if expected_native is not None and abs(stamp - expected_native) > 0.02:
                         segmenter.reset()
                         vad.reset()
@@ -594,7 +623,7 @@ class CaptureRuntime:
             with self._channel_lock:
                 if event["worker_epoch"] != self._worker_epochs[stage]:
                     return False
-        if event["kind"] == "utterance" and (not getattr(self, "asr_allowed", False)
+        if event["kind"] in ("utterance", "teacher_clip") and (not getattr(self, "asr_allowed", False)
                 or event.get("consent_generation") != self._consent_value.value):
             return False
         return True
@@ -638,10 +667,6 @@ class CaptureRuntime:
         generation = self.generation
         consent_generation = self._consent_value.value if hasattr(self, "_consent_value") else 0
         segment_id = uuid.uuid4().hex
-        if getattr(self, "asr_allowed", False) and start >= getattr(self, "_asr_accept_after", 0.):
-            teacher = getattr(self, "teacher_capture", None)
-            if teacher is not None:
-                teacher.add_utterance(segment_id, samples, start, end)
         for stage in ("audio", "asr"):
             if stage not in self.jobs or stage in timed_out:
                 continue
@@ -657,6 +682,12 @@ class CaptureRuntime:
                 self.on_event({"kind": "gap", "stage": stage, "reason": "queue_full",
                     "dropped_count": 1, "t": end,
                     "message": ("声学" if stage == "audio" else "转写") + "推理积压，当前任务已跳过"})
+        teacher = getattr(self, "teacher_capture", None)
+        if (teacher is not None and self.asr_allowed and start >= self._asr_accept_after
+                and teacher.add_utterance(segment_id, samples, start, end)):
+            self.on_event({"kind": "teacher_clip", "generation": generation, "consent_generation": consent_generation,
+                           "teacher_clip": {"session_id": self.session_id, "segment_id": segment_id,
+                                            "t_start": start, "t_end": end}})
 
     def _events(self):
         with self._channel_lock:

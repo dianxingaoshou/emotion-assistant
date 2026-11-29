@@ -52,11 +52,14 @@ def _normalize(result):
     return {**result, "used_modalities": used, "version": MODEL, "status": state, "reasons": reasons}
 
 
-def _run_worker(command, output, cancelled):
+def _run_worker(command, output, cancelled, *, background=False):
     deadline = time.monotonic() + 600
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    if background:
+        flags |= getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
     with TemporaryFile() as log:
         with subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as process:
+                              creationflags=flags) as process:
             while process.poll() is None:
                 if cancelled() or time.monotonic() >= deadline:
                     process.terminate()
@@ -73,7 +76,7 @@ def _run_worker(command, output, cancelled):
                                        "请核对 CUDA 环境及研究教师的模型与校准文件。")
 
 
-def analyze_teacher_media(path, *, transcribe=True, cancelled=None, on_status=None, transcript_file=None):
+def analyze_teacher_media(path, *, transcribe=True, cancelled=None, on_status=None, transcript_file=None, background=False):
     """Analyze raw media with the same frozen teacher; preserve the transcription choice."""
     cancelled = cancelled if cancelled is not None else lambda: False
     if cancelled():
@@ -103,7 +106,7 @@ def analyze_teacher_media(path, *, transcribe=True, cancelled=None, on_status=No
                 command.extend(("--condition", "no_text"))
             elif transcript_file is not None:
                 command.extend(("--transcript", str(Path(transcript_file).resolve())))
-            return _run_worker(command, output, cancelled)
+            return _run_worker(command, output, cancelled, background=background)
     except (OSError, ValueError, KeyError, TypeError):
         return _status("error", "研究教师启动或读取结果失败。请核对本机研究环境。")
     finally:
@@ -143,7 +146,7 @@ def write_live_media(path, clip):
 
 
 def analyze_teacher_live(clip, *, cancelled=None):
-    """Score a specifically selected buffered utterance and erase its temporary media."""
+    """Score one buffered utterance and erase its temporary media."""
     cancel = lambda: clip.revoked.is_set() or (cancelled is not None and cancelled())
     if cancel():
         return _status("error", "本段现场证据已清除。")
@@ -153,6 +156,6 @@ def analyze_teacher_live(clip, *, cancelled=None):
         with TemporaryDirectory(prefix="teacher-live-", dir=temp) as folder:
             path = Path(folder) / "utterance.mkv"
             write_live_media(path, clip)
-            return analyze_teacher_media(path, cancelled=cancel)
+            return analyze_teacher_media(path, cancelled=cancel, background=True)
     except (OSError, ValueError, RuntimeError):
         return _status("error", "所选发言的声画片段未能准备好。")

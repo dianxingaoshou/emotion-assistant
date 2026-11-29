@@ -1,9 +1,9 @@
-"""Optional local review of a user-selected, consented live transcript."""
+"""Render local text reviews and automatic teacher results for the same utterances."""
 
-from threading import Event
+from collections import OrderedDict
 
 from PySide6.QtCore import QSignalBlocker, Qt
-from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 
 from .chinese_affect import HAN
 from .clip_recognition import TEACHER_POLICY, format_clip_result, recognize_cues
@@ -12,10 +12,83 @@ from .semantic_review_worker import SemanticReviewQueue
 from .conflict_review_widget import ConflictReviewPanel
 
 
+_TEACHER_LABELS = {"negative": "负向", "neutral": "中性", "positive": "正向"}
+_TEACHER_STATUSES = {"queued": "排队中", "running": "识别中", "skipped": "已跳过", "cancelled": "已取消"}
+
+
+def _teacher_text(payload):
+    if payload is None:
+        return ""
+    state = payload["state"]
+    if state != "finished":
+        return _TEACHER_STATUSES.get(state, "暂无法判断")
+    result = payload.get("result") or {}
+    if result.get("status") == "ok" and result.get("model") == TEACHER_POLICY:
+        return _TEACHER_LABELS.get(result.get("label"), "暂缓判断")
+    if result.get("status") == "insufficient_evidence":
+        return "暂缓判断"
+    return "识别未完成"
+
+
+class LiveTranscriptLog(QPlainTextEdit):
+    """Update each speech line by segment ID as its transcript and teacher result arrive."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._segments = OrderedDict()
+        self.setMaximumBlockCount(60)
+
+    def clear(self):
+        self._segments.clear()
+        super().clear()
+
+    def put_transcript(self, segment_id, lines):
+        row = self._segments.setdefault(segment_id, {})
+        row["transcript"] = tuple(lines)
+        self._refresh()
+
+    def put_teacher(self, payload):
+        segment_id = payload["segment_id"]
+        if segment_id not in self._segments and payload["state"] not in ("queued", "skipped"):
+            # A finished result may refer to a row scrolled out of the bounded log.
+            return
+        row = self._segments.setdefault(segment_id, {})
+        row["teacher"] = payload
+        self._refresh()
+
+    def cancel_teacher(self):
+        changed = False
+        for row in self._segments.values():
+            payload = row.get("teacher")
+            if payload and payload["state"] in ("queued", "running"):
+                row["teacher"] = {**payload, "state": "cancelled"}
+                changed = True
+        if changed:
+            self._refresh()
+
+    def _refresh(self):
+        while len(self._segments) > 60:
+            self._segments.popitem(last=False)
+        text = []
+        for row in self._segments.values():
+            teacher = row.get("teacher")
+            lines = row.get("transcript")
+            if lines is None and teacher is not None:
+                lines = (f'{teacher["t_start"]:.1f}s  发言已结束 · 等待转写',)
+            text.extend(lines or ())
+            status = _teacher_text(teacher)
+            if status:
+                text.append(f"教师 · {status}")
+        scroll = self.verticalScrollBar()
+        was_at_end, previous_scroll = scroll.value() == scroll.maximum(), scroll.value()
+        self.setPlainText("\n".join(text))
+        scroll.setValue(scroll.maximum() if was_at_end else previous_scroll)
+
+
 class LiveSemanticReview(QWidget):
     """Keep a bounded selection in memory, scoped to one running session."""
 
-    def __init__(self, parent=None, *, teacher_capture=None, teacher_snapshot=None):
+    def __init__(self, parent=None, *, teacher_capture=None):
         super().__init__(parent)
         self.queue = SemanticReviewQueue(self)
         self.queue.finished.connect(self._finish)
@@ -23,23 +96,15 @@ class LiveSemanticReview(QWidget):
         self._pinned = False
         self._aligned = {}
         self._teacher_capture = teacher_capture
-        self._teacher_snapshot = teacher_snapshot
         self._teacher_available = False
-        self._teacher_request = None
-        self._teacher_cancel = None
-        self.teacher_queue = SemanticReviewQueue(self, callback=self._run_teacher)
-        self.teacher_queue.finished.connect(self._finish_teacher)
+        self._teacher_results = OrderedDict()
         self.teacher_controls = QWidget(self)
         teacher_layout = QHBoxLayout(self.teacher_controls)
         teacher_layout.setContentsMargins(0, 0, 0, 0)
-        self.teacher_capture = QCheckBox("暂存最近发言的声画供教师复核")
-        self.teacher_capture.setToolTip("开启后暂存近期声画于内存。点击教师复核会为所选发言生成临时文件，分析结束后清除。"
-                                        "暂停或撤回转写时清除缓冲。")
-        self.teacher_review = QPushButton("用发布教师复核")
-        self.teacher_review.setToolTip("使用与 GitHub 一致的有序片段教师，分析所选发言的同期证据。")
-        self.teacher_review.setEnabled(False)
+        self.teacher_capture = QCheckBox("发言结束后自动用教师复核")
+        self.teacher_capture.setToolTip("开启后短时暂存同期声画。每段发言结束后在后台处理，结果显示在对应发言下方。"
+                                        "暂停、关闭或撤回转写时清除待处理片段。")
         teacher_layout.addWidget(self.teacher_capture)
-        teacher_layout.addWidget(self.teacher_review)
         teacher_layout.addStretch()
         self.teacher_controls.hide()
         self.teacher_readout = QLabel()
@@ -56,7 +121,7 @@ class LiveSemanticReview(QWidget):
         self.foundation_policy.setToolTip("切换后重新识别当前发言。中文短片对照中，v1 判对的负向片段更多，"
                                           "v2 找回了更多中性和正向片段。实时发言仍待验证。")
         self.foundation_policy.hide()
-        # The capture process sends scores, not raw sound, to the desktop.
+        # The lightweight review consumes the current observation summaries.
         self.foundation_queue = SemanticReviewQueue(self, callback=lambda args: recognize_cues(
             args[0], audio=args[1], visual=args[2], adaptive=args[3]))
         self.foundation_queue.finished.connect(self._finish_foundation)
@@ -97,7 +162,6 @@ class LiveSemanticReview(QWidget):
         self.foundation.toggled.connect(self._sync_foundation)
         self.foundation_policy.currentIndexChanged.connect(self._sync_foundation)
         self.teacher_capture.toggled.connect(self._toggle_teacher_capture)
-        self.teacher_review.clicked.connect(self._submit_teacher)
         self.hide()
 
     def _invalidate(self):
@@ -106,12 +170,11 @@ class LiveSemanticReview(QWidget):
         self.result.clear()
         self.result.hide()
         self.review.setEnabled(True)
-        self._invalidate_teacher()
 
-    def clear(self, *, keep_teacher_capture=False):
+    def clear(self):
         self._invalidate()
-        if not keep_teacher_capture:
-            self.teacher_capture.setChecked(False)
+        self.teacher_capture.setChecked(False)
+        self._teacher_results.clear()
         self.foundation.setChecked(False)
         self.foundation_policy.setCurrentIndex(0)
         self._clear_foundation()
@@ -121,77 +184,84 @@ class LiveSemanticReview(QWidget):
         with QSignalBlocker(self.choices):
             self.choices.clear()
         self.choices.setToolTip("")
-        self.teacher_review.setEnabled(False)
-        self.setVisible(keep_teacher_capture and self._teacher_available)
+        self._sync_teacher()
+        self.setVisible(self._teacher_available)
 
     def set_teacher_available(self, available):
-        available = bool(available and self._teacher_capture and self._teacher_snapshot)
+        available = bool(available and self._teacher_capture)
         if available != self._teacher_available:
             self._teacher_available = available
             self.teacher_controls.setVisible(available)
             if not available:
                 self.teacher_capture.setChecked(False)
-            self._invalidate_teacher()
+            self._sync_teacher()
         if available:
             self.show()
         elif not self.choices.count():
             self.hide()
 
-    def _invalidate_teacher(self):
-        if self._teacher_cancel is not None:
-            self._teacher_cancel.set()
-        self._teacher_cancel = self._teacher_request = None
-        self.teacher_queue.clear()
-        self.teacher_readout.clear()
-        self.teacher_readout.hide()
-        self.teacher_review.setEnabled(bool(
-            self._teacher_available and self.teacher_capture.isChecked() and self.choices.currentData()))
-
     def _toggle_teacher_capture(self, enabled):
         requested = bool(enabled and self._teacher_available)
         accepted = self._teacher_capture(requested) if self._teacher_capture is not None else False
-        self._invalidate_teacher()
+        if not requested:
+            for key, payload in self._teacher_results.items():
+                if payload["state"] in ("queued", "running"):
+                    self._teacher_results[key] = {**payload, "state": "cancelled"}
+            for index in range(self.choices.count()):
+                self.choices.setItemText(index, self._entry_label(self.choices.itemData(index)))
+        self._sync_teacher()
         if requested and accepted is False:
             with QSignalBlocker(self.teacher_capture):
                 self.teacher_capture.setChecked(False)
-            self.teacher_review.setEnabled(False)
             self.teacher_readout.setText("暂存未开启。请选择已开启转写的真实采集会话。")
             self.teacher_readout.show()
 
-    def _submit_teacher(self):
+    def observe_teacher(self, payload):
+        if not self._teacher_available or not self.teacher_capture.isChecked():
+            return
+        key = payload["segment_id"]
+        if key not in self._teacher_results and payload["state"] not in ("queued", "skipped"):
+            return
+        self._teacher_results[key] = payload
+        while len(self._teacher_results) > 60:
+            self._teacher_results.popitem(last=False)
+        if payload["state"] in ("queued", "skipped") and not any(
+                self.choices.itemData(index)[0] == key for index in range(self.choices.count())):
+            self.observe(key, "", payload["t_end"])
         row = self.choices.currentData()
-        if not self._teacher_available or not self.teacher_capture.isChecked() or not row:
+        for index in range(self.choices.count()):
+            choice = self.choices.itemData(index)
+            if choice[0] == key:
+                self.choices.setItemText(index, self._entry_label(choice))
+                break
+        if row and row[0] == key:
+            self._sync_teacher()
+
+    def _sync_teacher(self):
+        row = self.choices.currentData()
+        payload = self._teacher_results.get(row[0]) if row else None
+        if not payload:
+            self.teacher_readout.clear()
+            self.teacher_readout.hide()
             return
-        if self._teacher_request is not None:
-            return
-        snapshot = self._teacher_snapshot(row[0])
-        if snapshot is None:
-            self.teacher_readout.setText("这段发言的同期声画已不可用。开启暂存后选择一段新的发言。")
-            self.teacher_readout.show()
-            return
-        self._pinned = True
-        self._teacher_cancel = Event()
-        self.teacher_review.setEnabled(False)
-        self.teacher_readout.setText("正在用 GitHub 发布的有序片段教师复核所选发言…")
+        result = payload.get("result") or {}
+        if payload["state"] == "finished" and result.get("model") == TEACHER_POLICY:
+            message = format_clip_result(result)
+        else:
+            reason = payload.get("reason")
+            message = f"有序片段教师 · {_teacher_text(payload)}"
+            if reason:
+                message += f"\n{reason}"
+        self.teacher_readout.setText(message)
         self.teacher_readout.show()
-        self._teacher_request = self.teacher_queue.submit((snapshot, self._teacher_cancel))
 
-    @staticmethod
-    def _run_teacher(payload):
-        from .desktop_teacher import analyze_teacher_live
-
-        snapshot, cancellation = payload
-        return analyze_teacher_live(snapshot, cancelled=cancellation.is_set)
-
-    def _finish_teacher(self, request, prediction):
-        if request != self._teacher_request:
-            return
-        self._teacher_request = self._teacher_cancel = None
-        self.teacher_review.setEnabled(True)
-        if prediction.get("model") != TEACHER_POLICY:
-            prediction = {"model": TEACHER_POLICY, "status": "error"}
-        self.teacher_readout.setText(format_clip_result(prediction))
-        self.teacher_readout.show()
+    def _entry_label(self, row):
+        key, text, finish = row
+        preview = " ".join(text.split()) if text else "发言已结束"
+        if len(preview) > 36:
+            preview = preview[:35] + "…"
+        status = _teacher_text(self._teacher_results.get(key))
+        return f"{finish:.1f}s · {preview}" + (f" · 教师{status}" if status else "")
 
     def observe(self, segment_id, text, end):
         previous = self.choices.currentData()
@@ -200,11 +270,10 @@ class LiveSemanticReview(QWidget):
         if old and old != (segment_id, text, end):
             self._aligned.pop(segment_id, None)
         rows = [row for row in rows if row[0] != segment_id]
-        if text:
-            rows.append((segment_id, text, end))
+        if text or segment_id in self._teacher_results:
+            rows.append((segment_id, text or (old[1] if old else ""), end))
         rows.sort(key=lambda row: row[2], reverse=True)
         if not rows:
-            self.clear(keep_teacher_capture=True)
             return
         # Keep the most recent twelve. A pinned selection survives new speech.
         pinned = next((row for row in rows if self._pinned and previous and row[0] == previous[0]), None)
@@ -215,11 +284,8 @@ class LiveSemanticReview(QWidget):
         self._pinned = pinned is not None
         with QSignalBlocker(self.choices):
             self.choices.clear()
-            for key, value, finish in rows:
-                preview = " ".join(value.split())
-                if len(preview) > 36:
-                    preview = preview[:35] + "…"
-                self.choices.addItem(f"{finish:.1f}s · {preview}", (key, value, finish))
+            for row in rows:
+                self.choices.addItem(self._entry_label(row), row)
             self.choices.setCurrentIndex(rows.index(selected))
         self.choices.setToolTip(selected[1])
         if selected != previous:
@@ -227,6 +293,8 @@ class LiveSemanticReview(QWidget):
         keep = {r[0] for r in rows}
         self._aligned = {k: v for k, v in self._aligned.items() if k in keep}
         self._sync_conflict()
+        self.review.setEnabled(bool(selected[1]) and self._request is None)
+        self._sync_teacher()
         self.show()
 
     def observe_content(self, record):
@@ -279,12 +347,15 @@ class LiveSemanticReview(QWidget):
     def _choose(self, _index):
         self._pinned = True
         self._invalidate()
-        self.choices.setToolTip(self.choices.currentData()[1])
+        row = self.choices.currentData()
+        self.choices.setToolTip(row[1] if row else "")
+        self.review.setEnabled(bool(row and row[1]))
         self._sync_conflict()
+        self._sync_teacher()
 
     def _submit(self):
         row = self.choices.currentData()
-        if not row or self._request is not None:
+        if not row or not row[1] or self._request is not None:
             return
         self._pinned = True
         self.review.setEnabled(False)

@@ -38,7 +38,7 @@ from .native_expression import format_expression
 from .trial_widgets import PromptTimingFeedback, TrialPage
 from .local_media_widgets import LocalMediaPage
 from .content_widgets import ContentReadout
-from .live_semantic_review import LiveSemanticReview
+from .live_semantic_review import LiveSemanticReview, LiveTranscriptLog
 from .fusion_explanation import evidence_text
 from .text_file import text_polarity_summary
 from .expression_profile import format_expression_profile
@@ -390,6 +390,7 @@ class MainWindow(QMainWindow):
         self._session_mode = "real"
         self._history: list[dict] = []
         self._has_devices = False
+        self._camera_choice_explicit = False
         self._retest_open = False
         self._recommendation_items = []
         self._recommendation_profile_id = None
@@ -785,11 +786,10 @@ class MainWindow(QMainWindow):
         self.preview_state.setWordWrap(True)
         preview_l.addWidget(self.preview_state)
         right.addWidget(preview_card, 5)
-        transcript_card, transcript_l = _card("语音片段", "授权转写后，可查看与说话时段对齐的英文表达倾向。")
-        self.transcript = QPlainTextEdit()
+        transcript_card, transcript_l = _card("语音片段", "授权转写后查看发言。开启自动教师复核后，结果会补在对应发言下方。")
+        self.transcript = LiveTranscriptLog()
         self.transcript.setReadOnly(True)
         self.transcript.setPlaceholderText("暂未开启转写\n开启后，识别文字会显示在这里。")
-        self.transcript.setMaximumBlockCount(60)
         self.transcript.setMinimumHeight(65)
         self.transcript.setMaximumHeight(105)
         self.transcript.setStyleSheet("background:#F8FAF8; border:0; padding:8px;")
@@ -797,9 +797,8 @@ class MainWindow(QMainWindow):
         self.live_content = ContentReadout()
         self._content_end = -1.
         transcript_l.addWidget(self.live_content)
-        self.live_review = LiveSemanticReview(
-            teacher_capture=self.controller.set_live_teacher_capture,
-            teacher_snapshot=self.controller.live_teacher_snapshot)
+        self.live_review = LiveSemanticReview(teacher_capture=self.controller.set_live_teacher_capture)
+        self.live_review.teacher_capture.toggled.connect(self._on_live_teacher_toggle)
         transcript_l.addWidget(self.live_review)
         self._context_hint = None
         self._last_context_end = -1.
@@ -1424,6 +1423,8 @@ class MainWindow(QMainWindow):
             self.controller.evidence_changed.connect(self._on_evidence)
         if hasattr(self.controller, "content_ready"):
             self.controller.content_ready.connect(self._on_content)
+        if hasattr(self.controller, "live_teacher_ready"):
+            self.controller.live_teacher_ready.connect(self._on_live_teacher)
         self.revoke_transcript_button.clicked.connect(self._revoke_transcript)
         if hasattr(self.controller, "transcript_cleanup_changed"):
             self.controller.transcript_cleanup_changed.connect(self._set_session_controls)
@@ -1439,6 +1440,7 @@ class MainWindow(QMainWindow):
         self.transcript_consent.toggled.connect(self._review_consent_changed)
         self.mode_combo.currentIndexChanged.connect(self._mode_changed)
         self.camera_combo.currentIndexChanged.connect(self._set_session_controls)
+        self.camera_combo.activated.connect(self._remember_camera_choice)
         self.mic_combo.currentIndexChanged.connect(self._set_session_controls)
         self.camera_combo.currentTextChanged.connect(self.camera_combo.setToolTip)
         self.mic_combo.currentTextChanged.connect(self.mic_combo.setToolTip)
@@ -1751,16 +1753,31 @@ class MainWindow(QMainWindow):
         if self.tabs.currentIndex() == 4:
             self._refresh_trial_context()
 
+    def _remember_camera_choice(self):
+        self._camera_choice_explicit = True
+
     def _on_devices(self, devices: dict) -> None:
-        current_cam = self.camera_combo.currentData()
+        camera_identity_role = Qt.ItemDataRole.UserRole.value + 1
+        current_camera = self.camera_combo.currentData(camera_identity_role)
         current_mic = self.mic_combo.currentData()
+        cameras = devices.get("cameras", [])
+        first_physical = 0
         self.camera_combo.clear()
-        self.camera_combo.addItem("不启用 / 未检测到摄像头", -1)
-        for camera in devices.get("cameras", []):
-            self.camera_combo.addItem(str(camera.get("name", f"摄像头 {camera.get('index')}")), camera.get("index"))
-            self.camera_combo.setItemData(self.camera_combo.count() - 1, self.camera_combo.itemText(self.camera_combo.count() - 1), Qt.ItemDataRole.ToolTipRole)
-        index = self.camera_combo.findData(current_cam)
-        self.camera_combo.setCurrentIndex(index if index > 0 else (1 if self.camera_combo.count() > 1 else 0))
+        label = "不启用摄像头" if any(not c.get("virtual", False) for c in cameras) else "不启用 / 未检测到物理摄像头"
+        self.camera_combo.addItem(label, -1)
+        for camera in cameras:
+            name = str(camera.get("name", f"摄像头 {camera.get('index')}"))
+            is_virtual = camera.get("virtual", False)
+            caption = name + ("（虚拟摄像头）" if is_virtual else "")
+            self.camera_combo.addItem(caption, camera.get("index"))
+            index = self.camera_combo.count() - 1
+            self.camera_combo.setItemData(index, caption, Qt.ItemDataRole.ToolTipRole)
+            self.camera_combo.setItemData(index, str(camera.get("id") or name), camera_identity_role)
+            if not is_virtual and not first_physical:
+                first_physical = index
+        index = self.camera_combo.findData(current_camera, camera_identity_role) if current_camera is not None else -1
+        default_camera = 0 if self._camera_choice_explicit else first_physical
+        self.camera_combo.setCurrentIndex(index if index > 0 else default_camera)
         self.mic_combo.clear()
         self.mic_combo.addItem("不启用麦克风", None)
         for mic in devices.get("microphones", []):
@@ -1921,6 +1938,18 @@ class MainWindow(QMainWindow):
         self.live_review.set_teacher_available(
             self.session_state == "running" and self._session_mode == "real" and self.transcript_consent.isChecked())
 
+    def _on_live_teacher_toggle(self, enabled):
+        if not enabled:
+            self.transcript.cancel_teacher()
+
+    def _on_live_teacher(self, result):
+        if (self.session_state != "running" or self._session_mode != "real"
+                or not self.transcript_consent.isChecked() or not self.live_review.teacher_capture.isChecked()
+                or result["session_id"] != self.session_id):
+            return
+        self.transcript.put_teacher(result)
+        self.live_review.observe_teacher(result)
+
     def _on_content(self, result: dict):
         if not result:
             self._content_end = -1.
@@ -1948,22 +1977,23 @@ class MainWindow(QMainWindow):
             return
         text = str(result.get("text") or result.get("transcript") or "").strip()
         end = _number(result.get("t_end"))
+        segment = result.get("segment_id") or result.get("event_id") or (str(end) if end is not None else object())
         if end is not None:
-            segment = result.get("segment_id") or result.get("event_id") or str(end)
             self.live_review.observe(segment, text if result.get("valid") is not False else "", end)
         prefix = "[模拟] " if self._session_mode in ("simulation", "demo", "replay") else ""
         stamp = result.get("t_start")
         if isinstance(stamp, (int, float)) and stamp < 1_000_000_000:
             prefix += f"{stamp:.1f}s  "
         if text:
-            self.transcript.appendPlainText(prefix + text)
+            lines = [prefix + text]
             polarity = text_polarity_summary(result.get("semantic_context"))
             if polarity:
-                self.transcript.appendPlainText(polarity)
+                lines.append(polarity)
             if result.get("valid") is not False:
                 profile = (result.get("semantic_context") or {}).get("expression_profile")
                 if profile:
-                    self.transcript.appendPlainText(format_expression_profile(profile))
+                    lines.append(format_expression_profile(profile))
+            self.transcript.put_transcript(segment, lines)
             if end is None or end < self._last_context_end:
                 return
             self._last_context_end = end
@@ -1977,7 +2007,7 @@ class MainWindow(QMainWindow):
                     self.context_button.show()
         else:
             reason = result.get("reason", result.get("status", "未生成转写"))
-            self.transcript.appendPlainText(prefix + str(reason))
+            self.transcript.put_transcript(segment, (prefix + str(reason),))
 
     def _clear_context_hint(self):
         self._context_hint = None

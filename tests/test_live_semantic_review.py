@@ -103,35 +103,77 @@ def test_live_review_is_optional_pinned_and_scoped_to_consent(tmp_path, monkeypa
         app.processEvents()
 
 
-def test_teacher_reads_only_selected_snapshot_and_invalidates_inflight_inference(monkeypatch):
+def test_automatic_teacher_matches_out_of_order_results_to_their_speech(tmp_path, monkeypatch):
     app = QApplication.instance() or QApplication([])
     monkeypatch.setattr(live_semantic_review, "SemanticReviewQueue", PendingReviews)
-    events, snapshots = [], []
-    def snapshot(key):
-        snapshots.append(key)
-        return {"segment_id": key} if key == "fresh" else None
-    panel = live_semantic_review.LiveSemanticReview(
-        teacher_capture=events.append, teacher_snapshot=snapshot)
+    monkeypatch.setattr(controller_module, "DATA", tmp_path)
+    controller = controller_module.Controller(tmp_path / "live.sqlite3")
+    monkeypatch.setattr(controller, "refresh_devices", lambda: None)
+    capture = []
+    monkeypatch.setattr(controller, "set_live_teacher_capture", capture.append)
+    window = MainWindow(controller)
+    panel = window.live_review
     try:
-        assert panel.teacher_controls.isHidden()
-        panel.set_teacher_available(True)
+        window._on_session({"session_id": "s1", "state": "running", "mode": "real"})
+        window.transcript_consent.setChecked(True)
         panel.teacher_capture.setChecked(True)
-        assert not panel.isHidden() and not panel.teacher_review.isEnabled()
-        panel.observe("empty", "", 1.)
-        assert panel.teacher_capture.isChecked() and not panel.teacher_review.isEnabled()
-        panel.observe("old", "我很好", 2.)
-        assert events == [True] and not snapshots
-        panel.teacher_review.click()
-        assert snapshots == ["old"] and "不可用" in panel.teacher_readout.text()
-        panel.observe("fresh", "这次好些了", 3.)
-        panel.teacher_review.click()
-        (payload, cancellation), = panel.teacher_queue.texts
-        assert snapshots[-1] == payload["segment_id"] == "fresh"
-        assert not cancellation.is_set() and not panel.teacher_review.isEnabled()
-        panel.set_teacher_available(False)
-        assert events == [True, False] and cancellation.is_set()
-        panel.teacher_queue.finished.emit(1, {"model": "cmma_segment_supervised", "status": "ok"})
-        assert panel.teacher_controls.isHidden() and panel.teacher_readout.isHidden()
+        first = {"session_id": "s1", "segment_id": "first", "t_start": 1., "t_end": 2.}
+        second = dict(first, segment_id="second", t_start=3., t_end=4.)
+        window._on_live_teacher(dict(first, state="queued"))
+        window._on_live_teacher(dict(first, state="running"))
+        assert "发言已结束" in window.transcript.toPlainText() and "教师 · 识别中" in window.transcript.toPlainText()
+        window._on_transcript(dict(first, text="第一段文字", valid=True))
+        window._on_transcript(dict(second, text="第二段文字", valid=True))
+        window._on_live_teacher(dict(second, state="queued"))
+        assert panel.choices.count() == 2 and panel.choices.currentData()[0] == "second"
+        positive = {"model": live_semantic_review.TEACHER_POLICY, "status": "ok", "label": "positive",
+                    "scores": {"negative": .1, "neutral": .1, "positive": .8}}
+        window._on_live_teacher(dict(first, state="finished", result=positive))
+        assert panel.choices.currentData()[0] == "second"
+        assert "教师 · 排队中" in panel.teacher_readout.text()
+        assert window.transcript.toPlainText().splitlines() == [
+            "1.0s  第一段文字", "教师 · 正向", "3.0s  第二段文字", "教师 · 排队中"]
+        panel.choices.setCurrentIndex(1)
+        assert "正向 80.0%" in panel.teacher_readout.text()
+        panel.teacher_capture.setChecked(False)
+        assert capture == [True, False] and "教师 · 已取消" in window.transcript.toPlainText()
+        window._on_live_teacher(dict(second, state="finished", result=positive))
+        assert window.transcript.toPlainText().count("教师 · 正向") == 1
+
+        window.transcript_consent.setChecked(False)
+        assert panel.isHidden() and not window.transcript.toPlainText()
+        window._on_session({"session_id": "s2", "state": "running", "mode": "real"})
+        window.transcript_consent.setChecked(True)
+        panel.teacher_capture.setChecked(True)
+        window._on_live_teacher(dict(first, state="queued"))
+        assert panel.choices.count() == 0 and not window.transcript.toPlainText()
     finally:
-        panel.close()
+        window.close()
+        app.processEvents()
+
+
+def test_camera_refresh_requires_explicit_virtual_selection(tmp_path, monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(controller_module, "DATA", tmp_path)
+    controller = controller_module.Controller(tmp_path / "live.sqlite3")
+    monkeypatch.setattr(controller, "refresh_devices", lambda: None)
+    window = MainWindow(controller)
+    try:
+        virtual = {"index": 0, "id": "a", "name": "AMD Privacy View", "virtual": True}
+        physical = {"index": 1, "id": "b", "name": "USB Camera", "virtual": False}
+        window._on_devices({"cameras": [virtual]})
+        assert window.camera_combo.currentData() == -1
+        assert "虚拟" in window.camera_combo.itemText(1)
+        window._on_devices({"cameras": [virtual, physical]})
+        assert window.camera_combo.currentData() == 1
+        window.camera_combo.setCurrentIndex(1)
+        window.camera_combo.activated.emit(1)
+        window._on_devices({"cameras": [dict(physical, index=0), dict(virtual, index=1)]})
+        assert window.camera_combo.currentData() == 1 and "AMD" in window.camera_combo.currentText()
+        window.camera_combo.setCurrentIndex(0)
+        window.camera_combo.activated.emit(0)
+        window._on_devices({"cameras": [physical]})
+        assert window.camera_combo.currentData() == -1
+    finally:
+        window.close()
         app.processEvents()
