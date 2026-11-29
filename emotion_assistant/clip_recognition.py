@@ -2,22 +2,44 @@
 
 from .chinese_affect import HAN
 from .clip_inputs import clip_inputs
+from .desktop_teacher import MODEL as TEACHER_POLICY
 from .local_media import MediaCancelled, analyze_media
 from .models import ModelHub
 from .semantic_review import POLARITY
 
 
 def analyze_foundation_media(path, *, model_dir, on_sample, cancelled, transcribe=False,
-                            strategy=None, on_status=None, model_hub=None, adaptive=False):
+                            strategy=None, on_status=None, model_hub=None, adaptive=False, teacher=False):
     hub = model_hub or ModelHub(model_dir, enable_asr=transcribe)
     result = analyze_media(path, model_dir=model_dir, on_sample=on_sample, cancelled=cancelled,
                            transcribe=transcribe, strategy=strategy, on_status=on_status, model_hub=hub)
     if result["kind"] in ("video", "audio"):
-        if on_status:
-            on_status("正在用本地融合模型识别中文片段表达…")
-        result["foundation_clip"] = recognize_file_clip(path, result, model_hub=hub,
-                                                        cancelled=cancelled, transcribe=transcribe, adaptive=adaptive)
+        if teacher:
+            result["foundation_clip"] = recognize_teacher_clip(
+                path, result, cancelled=cancelled, transcribe=transcribe, on_status=on_status)
+        else:
+            if on_status:
+                on_status("正在用本地融合模型识别中文片段表达…")
+            result["foundation_clip"] = recognize_file_clip(
+                path, result, model_hub=hub, cancelled=cancelled, transcribe=transcribe, adaptive=adaptive)
     return result
+
+
+def recognize_teacher_clip(path, result, *, cancelled, transcribe, on_status):
+    from .desktop_teacher import analyze_teacher_media
+
+    duration = (result.get("timeline_coverage") or {}).get("duration_s")
+    if duration is None or not 0 < duration <= 30:
+        return {"status": "unsupported_duration", "model": TEACHER_POLICY, "label": None, "used_modalities": []}
+    if cancelled():
+        raise MediaCancelled("已取消文件检测。")
+    if on_status:
+        on_status("正在运行有序片段教师，提取本段原始媒体证据…")
+    prediction = analyze_teacher_media(
+        path, transcribe=transcribe, cancelled=cancelled, on_status=on_status)
+    if cancelled():
+        raise MediaCancelled("已取消文件检测。")
+    return prediction
 
 
 def recognize_file_clip(path, result, *, model_hub, cancelled, transcribe, adaptive=False):
@@ -55,6 +77,8 @@ def recognize_cues(text, *, audio=None, visual=None, speech_vector=None, adaptiv
 def format_clip_result(result):
     if not result:
         return ""
+    if result.get("model") == TEACHER_POLICY:
+        return _format_teacher_result(result)
     if result["status"] == "unsupported_duration":
         return "中文短片融合适用于时长明确的 30 秒以内片段。"
     if result["status"] == "head_unavailable":
@@ -87,4 +111,28 @@ def format_clip_result(result):
         votes = "、".join(f"{titles[k]}偏{POLARITY[e['label']]}" for k, e in experts.items())
         first, second, _ = sorted(scores.values(), reverse=True)
         lines.append(f"线索有分歧：{votes}。前两类相差 {(first - second) * 100:.2f} 个百分点。")
+    return "\n".join(lines)
+
+
+def _format_teacher_result(result):
+    heading = "有序片段教师 · cmma_segment_supervised"
+    status = result["status"]
+    messages = {
+        "unsupported_duration": "请选择时长明确且不超过 30 秒的片段。",
+        "unavailable": "教师运行环境或所需模型未准备好。请查看项目说明中的研究教师准备步骤。",
+        "error": "教师识别未完成，请查看运行环境和文件格式。",
+        "insufficient_evidence": "暂缓判断 · 没有足够可用的线索。",
+    }
+    if status in messages:
+        reasons = [reason for reason in result.get("reasons", ()) if isinstance(reason, str) and reason]
+        return "\n".join((heading, messages[status], *reasons))
+    label, scores = result.get("label"), result.get("scores")
+    if label not in ("negative", "neutral", "positive") or not scores:
+        return f"{heading}\n暂缓判断 · 没有足够可用的线索。"
+    names = {"text": "文字", "audio": "声音", "visual": "画面"}
+    used = "、".join(names[key] for key in result.get("used_modalities", ()) if key in names)
+    distribution = "　".join(f"{POLARITY[key]} {scores[key]:.1%}" for key in ("negative", "neutral", "positive"))
+    lines = [f"{heading}　{POLARITY[label]}", f"模型分数　{distribution}"]
+    if used:
+        lines.append(f"参与识别：{used}")
     return "\n".join(lines)

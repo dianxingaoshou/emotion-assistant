@@ -797,7 +797,9 @@ class MainWindow(QMainWindow):
         self.live_content = ContentReadout()
         self._content_end = -1.
         transcript_l.addWidget(self.live_content)
-        self.live_review = LiveSemanticReview()
+        self.live_review = LiveSemanticReview(
+            teacher_capture=self.controller.set_live_teacher_capture,
+            teacher_snapshot=self.controller.live_teacher_snapshot)
         transcript_l.addWidget(self.live_review)
         self._context_hint = None
         self._last_context_end = -1.
@@ -1693,6 +1695,7 @@ class MainWindow(QMainWindow):
             self._on_content({})
             self.live_review.clear()
         self._session_mode = result.get("mode", self._session_mode)
+        self._update_live_teacher_available()
         mode_index = self.mode_combo.findData(self._session_mode)
         if mode_index >= 0 and mode_index != self.mode_combo.currentIndex():
             self.mode_combo.setCurrentIndex(mode_index)
@@ -1912,6 +1915,11 @@ class MainWindow(QMainWindow):
         if not allowed:
             self.live_review.clear()
             self.transcript.clear()
+        self._update_live_teacher_available()
+
+    def _update_live_teacher_available(self):
+        self.live_review.set_teacher_available(
+            self.session_state == "running" and self._session_mode == "real" and self.transcript_consent.isChecked())
 
     def _on_content(self, result: dict):
         if not result:

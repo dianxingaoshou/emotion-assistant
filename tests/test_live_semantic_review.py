@@ -101,3 +101,37 @@ def test_live_review_is_optional_pinned_and_scoped_to_consent(tmp_path, monkeypa
     finally:
         window.close()
         app.processEvents()
+
+
+def test_teacher_reads_only_selected_snapshot_and_invalidates_inflight_inference(monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(live_semantic_review, "SemanticReviewQueue", PendingReviews)
+    events, snapshots = [], []
+    def snapshot(key):
+        snapshots.append(key)
+        return {"segment_id": key} if key == "fresh" else None
+    panel = live_semantic_review.LiveSemanticReview(
+        teacher_capture=events.append, teacher_snapshot=snapshot)
+    try:
+        assert panel.teacher_controls.isHidden()
+        panel.set_teacher_available(True)
+        panel.teacher_capture.setChecked(True)
+        assert not panel.isHidden() and not panel.teacher_review.isEnabled()
+        panel.observe("empty", "", 1.)
+        assert panel.teacher_capture.isChecked() and not panel.teacher_review.isEnabled()
+        panel.observe("old", "我很好", 2.)
+        assert events == [True] and not snapshots
+        panel.teacher_review.click()
+        assert snapshots == ["old"] and "不可用" in panel.teacher_readout.text()
+        panel.observe("fresh", "这次好些了", 3.)
+        panel.teacher_review.click()
+        (payload, cancellation), = panel.teacher_queue.texts
+        assert snapshots[-1] == payload["segment_id"] == "fresh"
+        assert not cancellation.is_set() and not panel.teacher_review.isEnabled()
+        panel.set_teacher_available(False)
+        assert events == [True, False] and cancellation.is_set()
+        panel.teacher_queue.finished.emit(1, {"model": "cmma_segment_supervised", "status": "ok"})
+        assert panel.teacher_controls.isHidden() and panel.teacher_readout.isHidden()
+    finally:
+        panel.close()
+        app.processEvents()

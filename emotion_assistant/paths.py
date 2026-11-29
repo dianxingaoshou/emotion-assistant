@@ -4,10 +4,11 @@ import os
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-RUNTIME = ROOT / ".runtime"
-DATA = ROOT / "data"
-MODELS = ROOT / "models"
-REPORTS = ROOT / "reports"
+STATE_ROOT = Path(os.environ.get("EMOTION_ASSISTANT_STATE_ROOT", ROOT)).resolve()
+RUNTIME = STATE_ROOT / ".runtime"
+DATA = STATE_ROOT / "data"
+MODELS = STATE_ROOT / "models"
+REPORTS = STATE_ROOT / "reports"
 
 
 def configure_environment():

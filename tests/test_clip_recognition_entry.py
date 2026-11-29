@@ -101,6 +101,7 @@ def test_file_checkbox_selects_classifier_and_exports_the_displayed_result(monke
     try:
         page.transcribe.setChecked(True)
         page.foundation.setChecked(True)
+        page.foundation_policy.setCurrentIndex(1)
         assert page.start_file(tmp_path / "发言.mp4")
         deadline = time.monotonic() + 5
         while page._worker is not None and time.monotonic() < deadline:
@@ -110,6 +111,48 @@ def test_file_checkbox_selects_classifier_and_exports_the_displayed_result(monke
         assert "正向" in page.clip_readout.text() and "千问语义向量" in page.clip_readout.text()
         page.export_button.click()
         assert json.loads(output.read_text(encoding="utf-8"))["foundation_clip"] == pred
+    finally:
+        page.close()
+        app.processEvents()
+
+
+@pytest.mark.parametrize("consent", [False, True])
+def test_teacher_default_routes_source_and_exports_model_provenance(monkeypatch, tmp_path, consent):
+    from PySide6.QtWidgets import QApplication, QFileDialog
+    from emotion_assistant import desktop_teacher, local_media_widgets
+
+    app = QApplication.instance() or QApplication([])
+    page = local_media_widgets.LocalMediaPage()
+    model = clip_recognition.TEACHER_POLICY
+    result = {"status": "ok", "model": model, "label": "negative",
+              "scores": {"negative": .7, "neutral": .25, "positive": .05}, "used_modalities": ["audio"]}
+    preview = {"kind": "video", "mode": "unavailable", "timeline_coverage": {"duration_s": 2, "scored_s": 0},
+               "valid_count": 0, "sampled_count": 0, "scores": None, "reasons": {}}
+    calls = []
+    def teacher(path, *, transcribe, cancelled, on_status):
+        assert not cancelled()
+        calls.append((path.name, transcribe))
+        return result
+
+    monkeypatch.setattr(clip_recognition, "analyze_media", lambda *a, **kw: dict(preview))
+    monkeypatch.setattr(desktop_teacher, "analyze_teacher_media", teacher)
+    output = tmp_path / "teacher.json"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **kw: (str(output), ""))
+    page.show()
+    try:
+        page.transcribe.setChecked(consent)
+        page.foundation.setChecked(True)
+        assert page.foundation_policy.currentData() == model
+        assert page.start_file(tmp_path / "发言.mp4")
+        deadline = time.monotonic() + 5
+        while page._worker is not None and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(.005)
+        assert page._worker is None
+        assert calls == [("发言.mp4", consent)]
+        assert model in page.clip_readout.text() and "负向" in page.clip_readout.text()
+        page.export_button.click()
+        assert json.loads(output.read_text(encoding="utf-8"))["foundation_clip"] == result
     finally:
         page.close()
         app.processEvents()

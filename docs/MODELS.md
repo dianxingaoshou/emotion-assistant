@@ -71,7 +71,11 @@
 
 ## 中文多模态研究教师
 
-默认研究教师是有序片段监督版 `cmma_segment_supervised`。仓库附带 [冻结权重与校验清单](../research/teacher/segment-supervision-v1/manifest.json)，以及 [七组完整输入和全部缺失条件对照](CHSIMS_TEACHER_SEGMENT_SUPERVISION.md)。桌面应用的实时和本地文件检测使用各自的轻量模型。
+默认研究教师是有序片段监督版 `cmma_segment_supervised`。仓库附带 [冻结权重与校验清单](../research/teacher/segment-supervision-v1/manifest.json)，以及 [七组完整输入和全部缺失条件对照](CHSIMS_TEACHER_SEGMENT_SUPERVISION.md)。
+
+桌面「本地文件」勾选「中文短片融合识别」后，默认选择 GitHub 有序片段教师。勾选转写时使用本机自动转写，取消勾选时移除文字证据。现场会话可开启「为研究教师短时暂存」，再选择一段新发言主动复核。连续观察、反馈和调节沿用实时线索；主动复核使用所选发言同期的语音和有时间戳的画面。撤回转写、暂停或关闭会话时丢弃现场暂存，并取消正在运行的教师复核。
+
+桌面端会以隔离的 Python 进程运行教师。默认读取本机状态目录的 `.runtime/chsims-teacher`，其中包含 CUDA Python 环境 `venv`、经校验的 Omni 编码器、OCR 及实验校准缓存，运行时还使用项目默认声画模型和本机千问文字向量服务。可用环境变量 `EMOTION_TEACHER_CACHE` 和 `EMOTION_TEACHER_PYTHON` 指定研究缓存和解释器。界面同时保留旧版融合，可手动切换。
 
 研究教师的入口读取准备好的 JSON 特征。它使用 CPU 运行融合与复核，模型特征的提取需要研究环境与对应的音视频、编码器和缓存。
 

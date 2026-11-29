@@ -24,7 +24,7 @@ from .research_text_review import format_research_review
 from .expression_profile import text_expression_profile, format_expression_profile
 from .semantic_review_worker import SemanticReviewQueue
 from .conflict_review_widget import ConflictReviewPanel
-from .clip_recognition import analyze_foundation_media, format_clip_result
+from .clip_recognition import TEACHER_POLICY, analyze_foundation_media, format_clip_result
 from .paths import MODELS
 from .ui_theme import COLORS, RADIUS, SPACE
 from .ui_widgets import LABEL_ORDER, SignalDistribution
@@ -55,13 +55,13 @@ def _annotated_preview(frame, observation):
 class _MediaWorker(QThread):
     """The GUI polls a single preview slot; video frames never queue as signals."""
 
-    def __init__(self, path, parent, transcribe, strategy, foundation=False, *, adaptive=False):
+    def __init__(self, path, parent, transcribe, strategy, foundation=False, *, policy=False):
         super().__init__(parent)
         self.path = path
         self.transcribe = transcribe
         self.strategy = strategy
         self.foundation = foundation
-        self.adaptive = adaptive
+        self.policy = policy
         self.summary = None
         self.error = None
         self.was_cancelled = False
@@ -75,7 +75,10 @@ class _MediaWorker(QThread):
             options = dict(model_dir=MODELS, on_sample=self._publish, cancelled=self.isInterruptionRequested,
                            transcribe=self.transcribe, strategy=self.strategy, on_status=self._publish_stage)
             if self.foundation:
-                self.summary = analyze_foundation_media(self.path, adaptive=self.adaptive, **options)
+                if self.policy == TEACHER_POLICY:
+                    self.summary = analyze_foundation_media(self.path, teacher=True, **options)
+                else:
+                    self.summary = analyze_foundation_media(self.path, adaptive=self.policy is True, **options)
             else:
                 self.summary = analyze_media(self.path, **options)
         except MediaCancelled:
@@ -151,7 +154,7 @@ class LocalMediaPage(QWidget):
         self.transcribe.setToolTip("分析本次文件的中英文转写。导出的 JSON 包含自动转写和你确认的校对文字。")
         toolbar.addWidget(self.transcribe)
         self.foundation = QCheckBox("中文短片融合识别")
-        self.foundation.setToolTip("对 30 秒以内的中文片段估计表达倾向。允许转写时，本机使用文字语义向量；无文字时使用可用声画。")
+        self.foundation.setToolTip("对 30 秒以内的短片估计表达倾向。教师使用 GitHub 发布的模型。启用转写后才分析本次文件的文字证据。")
         toolbar.addWidget(self.foundation)
         self.cancel_button = _button("取消检测")
         self.cancel_button.clicked.connect(self.cancel)
@@ -170,10 +173,10 @@ class LocalMediaPage(QWidget):
         layout.addLayout(toolbar)
         self.foundation_policy = QComboBox()
         self.foundation_policy.setAccessibleName("本次中文短片的融合算法")
-        self.foundation_policy.addItem("固定权重（v1）", False)
-        self.foundation_policy.addItem("自适应权重（v2）", True)
-        self.foundation_policy.setToolTip("选择文件前设置。在中文短片对照中，v1 判对的负向片段更多，"
-                                          "v2 找回了更多中性和正向片段。")
+        self.foundation_policy.addItem("有序片段教师（GitHub 发布版）", TEACHER_POLICY)
+        self.foundation_policy.addItem("轻量固定权重（v1）", False)
+        self.foundation_policy.addItem("轻量自适应（v2）", True)
+        self.foundation_policy.setToolTip("选择文件前设置。有序片段教师需要本地研究模型环境，运行可能需要较长时间。")
         self.foundation_policy.hide()
         self.foundation.toggled.connect(self.foundation_policy.setVisible)
         layout.addWidget(self.foundation_policy, 0, Qt.AlignmentFlag.AlignLeft)
@@ -309,7 +312,7 @@ class LocalMediaPage(QWidget):
         has_tracks = self._path.suffix.lower() in AUDIO_EXTENSIONS | VIDEO_EXTENSIONS
         strategy = self._strategy_provider() if self._strategy_provider else None
         self._worker = _MediaWorker(self._path, self, has_tracks and self.transcribe.isChecked(), strategy,
-                                    has_tracks and self.foundation.isChecked(), adaptive=self.foundation_policy.currentData())
+                                    has_tracks and self.foundation.isChecked(), policy=self.foundation_policy.currentData())
         self.transcribe.setEnabled(False)
         self.foundation.setEnabled(False)
         self.foundation_policy.setEnabled(False)
@@ -468,7 +471,8 @@ class LocalMediaPage(QWidget):
 
         result = self.result
         kind = result["kind"]
-        clip_text = format_clip_result(result.get("foundation_clip"))
+        clip = result.get("foundation_clip") or {}
+        clip_text = format_clip_result(clip)
         self.clip_readout.setText(clip_text)
         self.clip_readout.setVisible(bool(clip_text))
         self.cue_caption.setVisible(bool(clip_text))
@@ -506,7 +510,11 @@ class LocalMediaPage(QWidget):
         audio_count = result.get("audio_valid_count", 0)
         mode = MODES.get(result.get("mode"), "仅表情")
         name = {"image": "照片", "video": "视频", "audio": "音频"}[kind]
-        self._completed_status = f"{name}检测完成 · {mode}"
+        if clip.get("model") == TEACHER_POLICY:
+            teacher_status = "有序片段教师" if clip["status"] == "ok" else "教师未给出判断"
+            self._completed_status = f"{name}检测完成 · {teacher_status}"
+        else:
+            self._completed_status = f"{name}检测完成 · {mode}"
         self.status.setText(self._completed_status)
         intervals = result.get("fusion_intervals", [])
         decisions = result.get("decision_counts", {})

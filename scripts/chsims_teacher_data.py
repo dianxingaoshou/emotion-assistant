@@ -114,7 +114,7 @@ def waveform_from_track(path, track, origin):
     return samples[:end].copy()
 
 
-def extract_clip(path, hub, detector, min_quality):
+def extract_clip(path, hub, detector, min_quality, *, transcribe=True):
     from emotion_assistant.clip_inputs import clip_inputs
     from emotion_assistant.file_tracks import media_info, video_frames
     from emotion_assistant.foundation_embeddings import clip_audio_embedding
@@ -141,7 +141,7 @@ def extract_clip(path, hub, detector, min_quality):
             observed["t_end"] = min(following, observed["t_start"] + FRAME_PERIOD)
     track = tracks.get("audio")
     audio, transcripts, _, _ = _audio_pass(path, track, origin, hub, "teacher-study", hub.model_dir,
-                                           lambda: None, True, issues, min_quality)
+                                           lambda: None, transcribe, issues, min_quality)
     for row in [*audio, *transcripts]:
         if row["reason"].startswith(("inference_error", "model_unavailable")):
             raise RuntimeError(row["reason"])
@@ -157,7 +157,7 @@ def extract_clip(path, hub, detector, min_quality):
     return info, waveform, video, speech if speech is not None else np.empty(0, np.float32)
 
 
-def make_preparer(cache, *, device="cpu"):
+def make_preparer(cache, *, device="cpu", transcribe=True):
     # In the CUDA venv, use its PyTorch and torchaudio and fall back to the
     # project's pinned decoder, vision and FunASR packages for preprocessing.
     if device == "cuda":
@@ -204,14 +204,16 @@ def make_preparer(cache, *, device="cpu"):
         if detector_backend != "CUDAExecutionProvider":
             raise RuntimeError("The CUDA subtitle detector could not be initialized")
         ocr.text_det.infer.session = session
-    hub = ExperimentModelHub(MODELS)
-    state = {**hub.load_visual(), **hub.load_audio()}
+    hub = ExperimentModelHub(MODELS, enable_asr=transcribe)
+    state = {**hub.load_visual(), **hub.load_audio_emotion()}
+    if transcribe:
+        state.update(hub.load_asr())
     if not all(model["ready"] for model in state.values()):
         raise RuntimeError(str(state))
     min_quality = FusionEngine.from_project(DATA).min_quality
     identity = {"source_code": sha_file(Path(__file__)), "models": VERSIONS, "device": device,
                 "torch": torch.__version__, "subtitle_detector_backend": detector_backend,
-                "manifest": sha_file(MODELS / "manifest.json"), "min_quality": min_quality}
+                "manifest": sha_file(MODELS / "manifest.json"), "min_quality": min_quality, "transcribe": transcribe}
 
     def prepare(source, destination):
         stamp = sha_file(source)
@@ -223,7 +225,7 @@ def make_preparer(cache, *, device="cpu"):
         seed = int(stamp[:8], 16)
         np.random.seed(seed)
         torch.manual_seed(seed)
-        info, pcm, video, speech = extract_clip(source, hub, ocr.text_det, min_quality)
+        info, pcm, video, speech = extract_clip(source, hub, ocr.text_det, min_quality, transcribe=transcribe)
         info.update(source_sha256=stamp, identity=identity)
         buffer = io.BytesIO()
         np.savez_compressed(buffer, info=json.dumps(info, ensure_ascii=False), pcm=pcm, video=video, speech=speech)

@@ -570,6 +570,23 @@ class Controller(QObject):
                 if entry["published"] or self.last_observed["visual"] >= audio["t_end"]:
                     self._fuse_pending_audio(eid)
 
+    def set_live_teacher_capture(self, enabled):
+        runtime = self.runtime
+        teacher = getattr(runtime, "teacher_capture", None)
+        if teacher is None:
+            return False
+        allowed = bool(enabled and self.mode != "simulation" and self.state == "running" and self.transcript_allowed
+                       and not runtime.stop_event.is_set())
+        teacher.enable(allowed)
+        return allowed
+
+    def live_teacher_snapshot(self, segment_id):
+        runtime = self.runtime
+        teacher = getattr(runtime, "teacher_capture", None)
+        if teacher is None or self.state != "running" or not self.transcript_allowed:
+            return None
+        return teacher.snapshot(segment_id, time.monotonic() - runtime.origin)
+
     def set_transcript_allowed(self, allowed):
         if allowed is not False or self.state not in ("running", "paused"):
             return
@@ -698,6 +715,7 @@ class Controller(QObject):
     def stop_session(self):
         if self.state not in ("running", "paused", "stop_failed"):
             return
+        self.set_live_teacher_capture(False)
         if self.flow.state in ("confirming", "ready", "running"):
             self.cancel_activity(reason="session_stopped")
         self.state = "stopping"

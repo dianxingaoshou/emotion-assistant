@@ -7,7 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
 @pytest.mark.parametrize(("enabled", "index", "expected"), [
-    (False, 1, "original"), (True, 0, "v1"), (True, 1, "v2"),
+    (False, 1, "original"), (True, 0, "teacher"), (True, 1, "v1"), (True, 2, "v2"),
 ])
 def test_file_selector_routes_policy_without_enabling_transcription(monkeypatch, tmp_path, enabled, index, expected):
     from PySide6.QtWidgets import QApplication
@@ -24,16 +24,17 @@ def test_file_selector_routes_policy_without_enabling_transcription(monkeypatch,
         calls.append("original")
         return stub
 
-    def classify(path, *, adaptive, **options):
+    def classify(path, *, adaptive=False, teacher=False, **options):
         assert not options["transcribe"]
-        calls.append("v2" if adaptive else "v1")
+        calls.append("teacher" if teacher else "v2" if adaptive else "v1")
         return stub
 
     monkeypatch.setattr(local_media_widgets, "analyze_media", original)
     monkeypatch.setattr(local_media_widgets, "analyze_foundation_media", classify)
     page.show()
     try:
-        assert page.foundation_policy.isHidden() and page.foundation_policy.currentData() is False
+        assert page.foundation_policy.isHidden()
+        assert page.foundation_policy.currentData() == "cmma_segment_supervised"
         page.foundation.setChecked(enabled)
         assert page.foundation_policy.isHidden() != enabled
         page.foundation_policy.setCurrentIndex(index)

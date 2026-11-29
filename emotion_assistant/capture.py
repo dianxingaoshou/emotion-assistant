@@ -14,6 +14,8 @@ import uuid
 
 import numpy as np
 
+from .live_teacher_capture import LiveTeacherBuffer
+
 
 @dataclass(frozen=True)
 class CaptureConfig:
@@ -451,6 +453,7 @@ class CaptureRuntime:
         self.origin = time.monotonic()
         self.accept_after = 0.0
         self.thread = None
+        self.teacher_capture = LiveTeacherBuffer()
 
     def _init_monitor_state(self):
         self._channel_lock = threading.RLock()
@@ -539,6 +542,8 @@ class CaptureRuntime:
         self.thread.start()
 
     def pause(self, paused):
+        if hasattr(self, "teacher_capture"):
+            self.teacher_capture.enable(False)
         self.generation += 1
         if hasattr(self, "_generation_value"):
             self._generation_value.value = self.generation
@@ -561,6 +566,8 @@ class CaptureRuntime:
         if self.stop_event.is_set() or allowed == self.asr_allowed:
             return
         self.asr_allowed = allowed
+        if not allowed and hasattr(self, "teacher_capture"):
+            self.teacher_capture.enable(False)
         self._consent_value.value += 1
         if allowed:
             self._asr_accept_after = time.monotonic() - self.origin
@@ -631,6 +638,10 @@ class CaptureRuntime:
         generation = self.generation
         consent_generation = self._consent_value.value if hasattr(self, "_consent_value") else 0
         segment_id = uuid.uuid4().hex
+        if getattr(self, "asr_allowed", False) and start >= getattr(self, "_asr_accept_after", 0.):
+            teacher = getattr(self, "teacher_capture", None)
+            if teacher is not None:
+                teacher.add_utterance(segment_id, samples, start, end)
         for stage in ("audio", "asr"):
             if stage not in self.jobs or stage in timed_out:
                 continue
@@ -743,6 +754,9 @@ class CaptureRuntime:
                     pass
                 if latest and latest[0] >= self.accept_after:
                     stamp, frame = latest
+                    teacher = getattr(self, "teacher_capture", None)
+                    if teacher is not None:
+                        teacher.add_frame(stamp, frame)
                     self.on_frame(frame)
                     if stamp - last_visual >= self.config.visual_period and "visual" not in timed_out:
                         span = min(.5, self.config.visual_period)
@@ -795,6 +809,8 @@ class CaptureRuntime:
 
     def stop(self):
         self.stop_event.set()
+        if hasattr(self, "teacher_capture"):
+            self.teacher_capture.enable(False)
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=2)
             if hasattr(self.thread, "is_alive") and self.thread.is_alive():

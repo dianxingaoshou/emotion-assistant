@@ -1,7 +1,7 @@
-param([switch]$PullModel, [switch]$PullEmbedding)
+param([switch]$PullModel, [switch]$PullEmbedding, [switch]$LocalEmbedding)
 
 $ErrorActionPreference = "Stop"
-$projectDir = Split-Path -Parent $PSScriptRoot
+$projectDir = if ($env:EMOTION_ASSISTANT_STATE_ROOT) { $env:EMOTION_ASSISTANT_STATE_ROOT } else { Split-Path -Parent $PSScriptRoot }
 $portableExe = Join-Path $projectDir ".runtime/ollama/ollama.exe"
 $usingPortable = Test-Path -LiteralPath $portableExe -PathType Leaf
 $api = "http://127.0.0.1:11434"
@@ -41,14 +41,15 @@ try {
         }
         if ($null -eq $installed) { throw "The local Ollama service did not start on $api." }
     }
-    if ((-not $PullEmbedding -or $PullModel) -and @($installed.models.name) -notcontains "qwen3:8b") {
+    if ((-not ($PullEmbedding -or $LocalEmbedding) -or $PullModel) -and @($installed.models.name) -notcontains "qwen3:8b") {
         if (-not $PullModel) { throw "Local service is ready. Run this script with -PullModel to download qwen3:8b." }
         & $ollamaExe pull qwen3:8b
         if ($LASTEXITCODE -ne 0) { throw "Download of qwen3:8b failed." }
     }
-    if ($PullEmbedding) {
+    if ($PullEmbedding -or $LocalEmbedding) {
         $embedding = @($installed.models | Where-Object { $_.name -eq "qwen3-embedding:0.6b" })
         if ($embedding.Count -eq 0) {
+            if (-not $PullEmbedding) { throw "Local service is ready but the pinned embedding is missing. Use -PullEmbedding to prepare it." }
             & $ollamaExe pull qwen3-embedding:0.6b
             if ($LASTEXITCODE -ne 0) {
                 throw "Download failed. For the project portable server, run .\.venv\Scripts\python.exe scripts/install_foundation_embedding.py and retry."
@@ -65,4 +66,4 @@ try {
         [Environment]::SetEnvironmentVariable($key, $previous[$key], "Process")
     }
 }
-if (-not $PullEmbedding -or $PullModel) { Write-Output "Local text review is ready: qwen3:8b at $api" }
+if (-not ($PullEmbedding -or $LocalEmbedding) -or $PullModel) { Write-Output "Local text review is ready: qwen3:8b at $api" }
