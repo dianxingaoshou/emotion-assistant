@@ -76,7 +76,8 @@ def _run_worker(command, output, cancelled, *, background=False):
                                        "请核对 CUDA 环境及研究教师的模型与校准文件。")
 
 
-def analyze_teacher_media(path, *, transcribe=True, cancelled=None, on_status=None, transcript_file=None, background=False):
+def analyze_teacher_media(path, *, transcribe=True, cancelled=None, on_status=None, transcript_file=None,
+                          background=False, review_mode="baseline"):
     """Analyze raw media with the same frozen teacher; preserve the transcription choice."""
     cancelled = cancelled if cancelled is not None else lambda: False
     if cancelled():
@@ -102,6 +103,8 @@ def analyze_teacher_media(path, *, transcribe=True, cancelled=None, on_status=No
             output = Path(folder) / "result.json"
             command = [str(python), "-X", "utf8", str(TEACHER_WORKER), "--media", str(media),
                        "--runtime", str(runtime), "--output", str(output)]
+            if review_mode != "baseline":
+                command.extend(("--review-mode", review_mode))
             if not transcribe:
                 command.extend(("--condition", "no_text"))
             elif transcript_file is not None:
@@ -156,6 +159,8 @@ def analyze_teacher_live(clip, *, cancelled=None):
         with TemporaryDirectory(prefix="teacher-live-", dir=temp) as folder:
             path = Path(folder) / "utterance.mkv"
             write_live_media(path, clip)
-            return analyze_teacher_media(path, cancelled=cancel, background=True)
+            mode = os.environ.get("EMOTION_LIVE_TEACHER_REVIEW", "baseline")
+            options = {"review_mode": mode} if mode in ("evidence", "targeted") else {}
+            return analyze_teacher_media(path, cancelled=cancel, background=True, **options)
     except (OSError, ValueError, RuntimeError):
         return _status("error", "所选发言的声画片段未能准备好。")

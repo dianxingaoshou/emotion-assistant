@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "heads": {
+    "targeted": {
+      "complete": {
+        "weights": [
+          0.018098890534143652,
+          -0.13445108369816358,
+          0.053210156500141166,
+          -0.24160484025473514,
+          0.13907017084416964,
+          -0.03698130538474241,
+          0.07063395043284346,
+          -0.34418657516499557,
+          -0.7191606042650325,
+          -0.30217826318470364,
+          -0.442929982103534,
+          1.0289769719930442
+        ],
+        "intercept": 0.6292033252409975,
+        "directions": {
+          "negative/neutral": {
+            "threshold": 1.555881166131815,
+            "evidence": ["av_polarity_conflict"],
+            "train_sources": 3,
+            "validation_sources": 2,
+            "validation_gain": 2
+          }
+        }
+      }
+    }
+  },
+  "development_sources": {
+    "train": 130,
+    "valid": 115
+  },
+  "provenance": {
+    "development": "52588d2b8e48f42bb8f56ccf6d91179b609309f8783eb7dd55dc96f30cff7704",
+    "labels": "2280e9639831d3159aea1ef8078d1b2465c0ce88be63084ac58f61cdd165ad43"
+  }
+}

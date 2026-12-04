@@ -79,6 +79,8 @@
 
 桌面端会以隔离的 Python 进程运行教师。默认读取本机状态目录的 `.runtime/chsims-teacher`，其中包含 CUDA Python 环境 `venv`、经校验的 Omni 编码器、OCR 及实验校准缓存，运行时还使用项目默认声画模型和本机千问文字向量服务。可用环境变量 `EMOTION_TEACHER_CACHE` 和 `EMOTION_TEACHER_PYTHON` 指定研究缓存和解释器。界面同时保留旧版融合，可手动切换。
 
+本地文件页的「有序片段教师＋千问协同复核（保守改判）」在教师完成初判后，将可用的分路证据交给本机 Qwen3 8B。千问可指定一个可用时段，由 MiniCPM-o 回听原声或 Omni 回看画面，再据返回的分数给出候选。界面显示回看的时段、模型、支持及相反线索。完整输入的候选通过按改判方向校准的证据保护门槛时，界面和导出的正式结果使用该候选。在启动程序前设置 `EMOTION_LIVE_TEACHER_REVIEW=targeted`，可让实时教师后台任务也运行协同复核。需要本机 Ollama 中的 `qwen3:8b`。[协同复核实测和复现方式](CHSIMS_TEACHER_MODEL_REVIEW.md)
+
 研究教师的入口读取准备好的 JSON 特征。它使用 CPU 运行融合与复核，模型特征的提取需要研究环境与对应的音视频、编码器和缓存。
 
 ```powershell

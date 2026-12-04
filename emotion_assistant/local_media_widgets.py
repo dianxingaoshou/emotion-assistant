@@ -52,6 +52,9 @@ def _annotated_preview(frame, observation):
     return image
 
 
+TEACHER_TARGETED_REVIEW = "teacher_targeted_review"
+
+
 class _MediaWorker(QThread):
     """The GUI polls a single preview slot; video frames never queue as signals."""
 
@@ -77,6 +80,8 @@ class _MediaWorker(QThread):
             if self.foundation:
                 if self.policy == TEACHER_POLICY:
                     self.summary = analyze_foundation_media(self.path, teacher=True, **options)
+                elif self.policy == TEACHER_TARGETED_REVIEW:
+                    self.summary = analyze_foundation_media(self.path, teacher=True, review_mode="targeted", **options)
                 else:
                     self.summary = analyze_foundation_media(self.path, adaptive=self.policy is True, **options)
             else:
@@ -176,6 +181,7 @@ class LocalMediaPage(QWidget):
         self.foundation_policy.addItem("有序片段教师（GitHub 发布版）", TEACHER_POLICY)
         self.foundation_policy.addItem("轻量固定权重（v1）", False)
         self.foundation_policy.addItem("轻量自适应（v2）", True)
+        self.foundation_policy.addItem("有序片段教师＋千问协同复核（保守改判）", TEACHER_TARGETED_REVIEW)
         self.foundation_policy.setToolTip("选择文件前设置。有序片段教师需要本地研究模型环境，运行可能需要较长时间。")
         self.foundation_policy.hide()
         self.foundation.toggled.connect(self.foundation_policy.setVisible)

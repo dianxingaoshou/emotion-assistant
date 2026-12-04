@@ -9,14 +9,16 @@ from .semantic_review import POLARITY
 
 
 def analyze_foundation_media(path, *, model_dir, on_sample, cancelled, transcribe=False,
-                            strategy=None, on_status=None, model_hub=None, adaptive=False, teacher=False):
+                             strategy=None, on_status=None, model_hub=None, adaptive=False, teacher=False,
+                             review_mode="baseline"):
     hub = model_hub or ModelHub(model_dir, enable_asr=transcribe)
     result = analyze_media(path, model_dir=model_dir, on_sample=on_sample, cancelled=cancelled,
                            transcribe=transcribe, strategy=strategy, on_status=on_status, model_hub=hub)
     if result["kind"] in ("video", "audio"):
         if teacher:
+            options = {"review_mode": review_mode} if review_mode != "baseline" else {}
             result["foundation_clip"] = recognize_teacher_clip(
-                path, result, cancelled=cancelled, transcribe=transcribe, on_status=on_status)
+                path, result, cancelled=cancelled, transcribe=transcribe, on_status=on_status, **options)
         else:
             if on_status:
                 on_status("正在用本地融合模型识别中文片段表达…")
@@ -25,7 +27,7 @@ def analyze_foundation_media(path, *, model_dir, on_sample, cancelled, transcrib
     return result
 
 
-def recognize_teacher_clip(path, result, *, cancelled, transcribe, on_status):
+def recognize_teacher_clip(path, result, *, cancelled, transcribe, on_status, review_mode="baseline"):
     from .desktop_teacher import analyze_teacher_media
 
     duration = (result.get("timeline_coverage") or {}).get("duration_s")
@@ -35,8 +37,9 @@ def recognize_teacher_clip(path, result, *, cancelled, transcribe, on_status):
         raise MediaCancelled("已取消文件检测。")
     if on_status:
         on_status("正在运行有序片段教师，提取本段原始媒体证据…")
+    options = {"review_mode": review_mode} if review_mode != "baseline" else {}
     prediction = analyze_teacher_media(
-        path, transcribe=transcribe, cancelled=cancelled, on_status=on_status)
+        path, transcribe=transcribe, cancelled=cancelled, on_status=on_status, **options)
     if cancelled():
         raise MediaCancelled("已取消文件检测。")
     return prediction
@@ -135,4 +138,24 @@ def _format_teacher_result(result):
     lines = [f"{heading}　{POLARITY[label]}", f"模型分数　{distribution}"]
     if used:
         lines.append(f"参与识别：{used}")
+    review = result.get("model_review")
+    if review:
+        candidate = POLARITY.get(review.get("candidate"))
+        if candidate:
+            action = "已采纳" if review["applied"] else "供核对"
+            original = POLARITY.get(review.get("baseline_label"))
+            decision = f"{original} → {candidate}" if review["applied"] and original else candidate
+            lines.append(f"千问协同复核　{decision} · {action}")
+        else:
+            state = {"not_triggered": "线索未触发复核", "ok": "沿用教师判断"}.get(
+                review["status"], "本次复核未完成")
+            lines.append(f"千问协同复核　{state}")
+        window = review.get("window")
+        if window and review.get("recheck_model"):
+            lines.append(f"回看时段　{window['start']:.2f}–{window['end']:.2f} 秒 · {review['recheck_model']}")
+        for field, title in (("support", "支持线索"), ("counter", "相反线索"), ("disagreement", "分歧线索")):
+            hints = [f"{names[cue['modality']]} · {cue['model']} · {POLARITY[cue['label']]}"
+                     for cue in review.get(field, ())]
+            if hints:
+                lines.append(f"{title}　" + "、".join(hints))
     return "\n".join(lines)

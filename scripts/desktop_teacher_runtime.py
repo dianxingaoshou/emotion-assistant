@@ -13,6 +13,7 @@ from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+BUNDLED_REVIEW_POLICY = ROOT / "research" / "teacher" / "qwen-review-guard-v1.json"
 
 
 def configure(runtime):
@@ -172,7 +173,7 @@ def _acoustic_windows(models, path, key, specialist):
     return row
 
 
-def _complete(runtime, models, scratch, media, blocks, base, raw_features):
+def _complete(runtime, models, scratch, media, blocks, base, raw_features, *, review_cues=None):
     import numpy as np
     from emotion_assistant.foundation_fusion import ASSET
     from scripts import chsims_teacher_cmma_window_vision as visual
@@ -206,11 +207,18 @@ def _complete(runtime, models, scratch, media, blocks, base, raw_features):
         windows[key] = _visual_windows(runtime, media, key, specialist)
     report = {"rows": [{"id": key}], "models": {"baseline": {"classifier_sha256": sha_file(ASSET)}}}
     stream = prepare.current_cohort(scratch, report, blocks, previous, model, policy["experts"], windows)
+    if review_cues is not None:
+        from emotion_assistant.teacher_model_review import signal as review_signal
+
+        for name, scores in zip(prepare.MODALITIES, stream["modal"][0], strict=True):
+            cue = review_signal(name, name, "冻结教师分路头", scores.tolist())
+            if cue is not None:
+                review_cues.append(cue)
     stream["acoustic_window_records"] = [_acoustic_windows(models, media, key, specialist)]
     return release.complete(stream, raw_features, release.bundled_policies())
 
 
-def _score(media, runtime, scratch, models, transcript, condition):
+def _score(media, runtime, scratch, models, transcript, condition, review_mode="baseline"):
     import numpy as np
     from emotion_assistant.chinese_affect import HAN
     from emotion_assistant.foundation_embeddings import embed_texts
@@ -255,25 +263,77 @@ def _score(media, runtime, scratch, models, transcript, condition):
     blocks = _blocks(fusion, info, speech, features, face, baseline)
     predictions, actual = robust.robust_predict(blocks, mask, fusion)
     result = predictions["teacher"]
+    review_cues = [] if review_mode != "baseline" else None
     observed_condition = next(name for name, bits in robust.WHOLE.items() if bits == int(actual[0]))
     if observed_condition == "complete":
         vectors = scratch / "representations/clip.npz"
         vectors.parent.mkdir(parents=True)
         np.savez(vectors, **features)
         raw_features = signal.load_features(["clip"], scratch)
-        result = _complete(runtime, models, scratch, media_path, blocks, result, raw_features)
+        options = {"review_cues": review_cues} if review_cues is not None else {}
+        result = _complete(runtime, models, scratch, media_path, blocks, result, raw_features, **options)
     elif observed_condition == "no_visual":
         result = _no_visual(runtime, models, media, info, pcm, speech, blocks, baseline, embedding,
-                            result, auto_transcript=transcript is None)
+                             result, auto_transcript=transcript is None, review_cues=review_cues)
     else:
         result = _masked(runtime, blocks, int(actual[0]), actual, result, pcm)
     scores = result[0]
     release._validate_probabilities(result)
     evidence = [name for name, bit in robust.CHANNEL.items() if int(actual[0]) & bit]
-    return {"condition": observed_condition, "requested_condition": condition,
-            "label": LABELS[int(scores.argmax())] if np.isfinite(scores).all() else "abstain",
-            "scores": dict(zip(LABELS, scores.tolist(), strict=True)) if np.isfinite(scores).all() else None,
-            "evidence": evidence}
+    output = {"condition": observed_condition, "requested_condition": condition,
+              "label": LABELS[int(scores.argmax())] if np.isfinite(scores).all() else "abstain",
+              "scores": dict(zip(LABELS, scores.tolist(), strict=True)) if np.isfinite(scores).all() else None,
+              "evidence": evidence}
+    if review_cues is not None and output["scores"] is not None:
+        _apply_review(output, runtime, models, info, pcm, video, blocks, embedding, baseline, review_cues, review_mode)
+    return output
+
+
+def _apply_review(output, runtime, models, info, pcm, video, blocks, embedding, baseline, cues, mode):
+    from emotion_assistant.teacher_model_review import label_for, review, select
+    from scripts.teacher_model_evidence import ReviewMedia, WindowScorer, packet_for, specialist_signals
+
+    initial = output["label"]
+    summary = {"mode": mode, "baseline_label": initial, "applied": False}
+    try:
+        specialist = frozen_path(runtime / "full", "teacher-timeline/timeline-fusion.json")
+        modalities = output["evidence"]
+        media = ReviewMedia(info, pcm, video, modalities)
+        aligned = output["condition"] == "complete" and {cue["modality"] for cue in cues} == set(modalities)
+        evidence = cues if aligned else specialist_signals(specialist, modalities, info, blocks, embedding, baseline, cues)
+        packet = packet_for(output, media, evidence)
+        scorer = WindowScorer(runtime, models, specialist)
+        result = review(packet, mode, lambda window: scorer.observe(media, window))
+        response = result["first"] if mode == "evidence" else result["final"]
+        policy_file = runtime / "qwen-model-review" / "policy.json"
+        if not policy_file.is_file():
+            policy_file = BUNDLED_REVIEW_POLICY
+        policy = json.loads(policy_file.read_text("utf-8")) if policy_file.is_file() else None
+        if policy and policy.get("version") == 2 and not aligned:
+            policy = None
+        selected = select(packet, result, mode, policy)
+        summary.update(status=result["status"], calls=result["calls"], seconds=result["seconds"],
+                       candidate=response["proposal"] if response else None, window=result["window"],
+                       recheck_model=(result["observation"] or {}).get("model"), aligned_review_evidence=aligned)
+        if response:
+            returned = [result["observation"]] if result["observation"] else []
+            by_id = {cue["id"]: cue for cue in [*packet["signals"], *returned]}
+            summary.update(support=[], counter=[], disagreement=[])
+            reference = initial if response["proposal"] == "keep" else response["proposal"]
+            for field in ("support", "counter"):
+                for key in response[field]:
+                    cue = by_id[key]
+                    label = label_for(cue["score"])
+                    display = "disagreement" if field == "support" and label != reference else field
+                    summary[display].append({"modality": cue["modality"], "model": cue["model"],
+                                             "label": label, "span": cue.get("span")})
+        if selected is not None:
+            output["label"], output["scores"] = selected
+            summary["applied"] = True
+    except Exception as exc:
+        # This optional reviewer must preserve the already computed teacher result.
+        summary.update(status="unavailable", error_type=type(exc).__name__)
+    output["model_review"] = summary
 
 
 def _mini_blocks(blocks, runtime, pcm):
@@ -363,7 +423,8 @@ def _retained_audio(media, models, info, pcm, specialist, vad, *, auto_transcrip
                                {"quality": np.asarray([time]), "duration": np.asarray([lengths])})
 
 
-def _no_visual(runtime, models, media, info, pcm, speech, blocks, baseline, embedding, base, *, auto_transcript):
+def _no_visual(runtime, models, media, info, pcm, speech, blocks, baseline, embedding, base, *,
+               auto_transcript, review_cues=None):
     import numpy as np
     from emotion_assistant.capture import SileroVAD
     from emotion_assistant.foundation_fusion import predict_foundation_clip
@@ -409,6 +470,11 @@ def _no_visual(runtime, models, media, info, pcm, speech, blocks, baseline, embe
     hybrid = refine.new_predict(cache, mini, mask, heads, None)
     audio = correction["audio_review"]
     voice = predict(audio["voice"], {name: mini[name] for name in AUDIO_MINI}, None)
+    if review_cues is not None:
+        from emotion_assistant.teacher_model_review import signal
+
+        review_cues.append(signal("mini", "audio", "MiniCPM-o 4.5", voice[0].tolist(),
+                                  quality=(info.get("audio") or {}).get("quality", 1.)))
     checked = mini_review.design(batch, voice, hybrid, previous, mini_review.voice_quality(time, condition))
     checked.update(context.cues(provenance, time, condition))
     checked.update(calibration.acoustic_inputs([{"baseline": baseline}], provenance["audio"]))
@@ -418,7 +484,7 @@ def _no_visual(runtime, models, media, info, pcm, speech, blocks, baseline, embe
     return overlap.infer(checked, result, approved)
 
 
-def infer_media(media, runtime, output, *, transcript=None, condition="complete"):
+def infer_media(media, runtime, output, *, transcript=None, condition="complete", review_mode="baseline"):
     model_dir = configure(runtime)
     from scripts.chsims_teacher_segment_supervision import ARM
     from scripts.benchmark_chsims_teacher import save_json
@@ -428,7 +494,7 @@ def infer_media(media, runtime, output, *, transcript=None, condition="complete"
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="ordered-teacher-", dir=output.parent) as tmp:
         with threadpool_limits(limits=4, user_api="blas"):
-            result = _score(media, runtime, Path(tmp), model_dir, transcript, condition)
+            result = _score(media, runtime, Path(tmp), model_dir, transcript, condition, review_mode)
     result.update(model=ARM, used_modalities=result["evidence"],
                   timing={"total_s": round(perf_counter() - started, 3)})
     save_json(output, result)
@@ -436,15 +502,18 @@ def infer_media(media, runtime, output, *, transcript=None, condition="complete"
 
 
 def main():
+    from emotion_assistant.teacher_model_review import MODES
+
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("media", "runtime", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--transcript", type=Path)
     parser.add_argument("--condition", default="complete")
+    parser.add_argument("--review-mode", choices=MODES, default="baseline")
     options = parser.parse_args()
     transcript = options.transcript.read_text("utf-8-sig").strip() if options.transcript else None
     infer_media(options.media, options.runtime.resolve(), options.output, transcript=transcript,
-                condition=options.condition)
+                condition=options.condition, review_mode=options.review_mode)
 
 
 if __name__ == "__main__":
