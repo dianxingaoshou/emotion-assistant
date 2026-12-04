@@ -221,6 +221,7 @@ def _complete(runtime, models, scratch, media, blocks, base, raw_features, *, re
 def _score(media, runtime, scratch, models, transcript, condition, review_mode="baseline"):
     import numpy as np
     from emotion_assistant.chinese_affect import HAN
+    from emotion_assistant.file_tracks import media_info
     from emotion_assistant.foundation_embeddings import embed_texts
     from scripts import chsims_teacher_robustness as robust
     from scripts import chsims_teacher_source_signal as signal
@@ -234,8 +235,12 @@ def _score(media, runtime, scratch, models, transcript, condition, review_mode="
     if mask == 0:
         return {"condition": condition, "label": "abstain", "scores": None, "evidence": []}
     media_path = scratch / "media/clip.npz"
-    prepare = make_preparer(runtime, device="cuda", transcribe=bool(mask & robust.CHANNEL["text"]) and transcript is None)
-    prepare(media, media_path)
+    # The video track still contributes the shared clock when its pixels are masked.
+    media_tracks = media_info(media, want_video=True)
+    include_visual = bool(mask & robust.CHANNEL["visual"]) and "video" in media_tracks[0]
+    prepare = make_preparer(runtime, device="cuda", transcribe=bool(mask & robust.CHANNEL["text"]) and transcript is None,
+                            include_visual=include_visual)
+    prepare(media, media_path, media_tracks=media_tracks)
     del prepare
     gc.collect()
     info, pcm, video, speech = prepared(scratch, "clip")

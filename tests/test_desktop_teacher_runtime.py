@@ -1,27 +1,57 @@
 import numpy as np
 import pytest
 
+from emotion_assistant import file_tracks
 from scripts import chsims_teacher_data
 from scripts import desktop_teacher_runtime as runtime
 
 
-@pytest.mark.parametrize("condition,manual,expected", [
-    ("complete", None, True), ("complete", "手动校对", False),
-    ("no_text", None, False), ("audio_only", None, False),
-    ("no_visual", None, True),
+@pytest.mark.parametrize("condition,manual,has_video,expected_asr,expected_visual", [
+    ("complete", None, True, True, True), ("complete", "手动校对", True, False, True),
+    ("no_text", None, True, False, True), ("audio_only", None, True, False, False),
+    ("no_visual", None, True, True, False), ("complete", None, False, True, False),
 ])
-def test_raw_teacher_does_not_request_unauthorized_transcription(monkeypatch, tmp_path, condition, manual, expected):
+def test_raw_teacher_only_loads_requested_available_evidence(monkeypatch, tmp_path, condition, manual, has_video,
+                                                            expected_asr, expected_visual):
     class ReadyToExtract(Exception):
         pass
 
-    def prepare(_cache, *, device, transcribe):
+    tracks = {"audio": file_tracks.Track(0, .3, 2.)}
+    if has_video:
+        tracks["video"] = file_tracks.Track(1, 0., 2.5)
+    monkeypatch.setattr(file_tracks, "media_info", lambda path, want_video: (tracks, 0.))
+
+    def prepare(_cache, *, device, transcribe, include_visual):
         assert device == "cuda"
-        assert transcribe is expected
+        assert transcribe is expected_asr
+        assert include_visual is expected_visual
         raise ReadyToExtract
 
     monkeypatch.setattr(chsims_teacher_data, "make_preparer", prepare)
     with pytest.raises(ReadyToExtract):
         runtime._score(tmp_path / "sample.mp4", tmp_path, tmp_path, tmp_path, manual, condition)
+
+
+def test_clock_only_decoding_keeps_the_video_timeline_without_pixels(tmp_path):
+    import av
+
+    path = tmp_path / "timeline.mkv"
+    with av.open(str(path), "w") as output:
+        stream = output.add_stream("ffv1", rate=4)
+        stream.width, stream.height, stream.pix_fmt = 16, 16, "bgr0"
+        for index in range(8):
+            frame = av.VideoFrame.from_ndarray(np.full((16, 16, 3), index, np.uint8), format="bgr24")
+            output.mux(stream.encode(frame))
+        output.mux(stream.encode())
+
+    tracks, origin = file_tracks.media_info(path, want_video=True)
+    full, masked = {}, {}
+    frames = list(file_tracks.video_frames(path, tracks["video"], origin, lambda: None, full, 16, .25))
+    clock = list(file_tracks.video_frames(path, tracks["video"], origin, lambda: None, masked, 16, .25,
+                                         include_pixels=False))
+    assert full == masked == {"end": 2.}
+    assert [row[1:] for row in clock] == [row[1:] for row in frames]
+    assert all(row[0] is None for row in clock)
 
 
 def test_teacher_abstains_without_running_extractors(tmp_path):

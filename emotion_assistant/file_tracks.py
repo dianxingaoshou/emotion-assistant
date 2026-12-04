@@ -58,7 +58,7 @@ def media_info(path, want_video):
     return tracks, origin
 
 
-def video_frames(path, track, origin, check, limits, max_samples, period):
+def video_frames(path, track, origin, check, limits, max_samples, period, *, include_pixels=True):
     with open_media(path) as media:
         stream = media.streams[track.index]
         rate = float(stream.average_rate or stream.base_rate or 0.)
@@ -93,9 +93,11 @@ def video_frames(path, track, origin, check, limits, max_samples, period):
             limits["end"] = stamp + (span if span > 0 else (1 / rate if rate > 0 else .001))
             if stamp + 1e-7 < next_time or count >= max_samples:
                 continue
-            image = frame.to_ndarray(format="bgr24")
-            if frame.rotation in (-90, 90, -180, 180):
-                image = np.ascontiguousarray(np.rot90(image, (frame.rotation // 90) % 4))
+            image = None
+            if include_pixels:
+                image = frame.to_ndarray(format="bgr24")
+                if frame.rotation in (-90, 90, -180, 180):
+                    image = np.ascontiguousarray(np.rot90(image, (frame.rotation // 90) % 4))
             count += 1
             last_sample = stamp
             next_time = offset + (math.floor((stamp - offset + 1e-7) / interval) + 1) * interval

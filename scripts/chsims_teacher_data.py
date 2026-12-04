@@ -114,20 +114,22 @@ def waveform_from_track(path, track, origin):
     return samples[:end].copy()
 
 
-def extract_clip(path, hub, detector, min_quality, *, transcribe=True):
+def extract_clip(path, hub, detector, min_quality, *, transcribe=True, include_visual=True, media_tracks=None):
     from emotion_assistant.clip_inputs import clip_inputs
     from emotion_assistant.file_tracks import media_info, video_frames
     from emotion_assistant.foundation_embeddings import clip_audio_embedding
     from emotion_assistant.local_media import _analyze_frame, _audio_pass
 
-    tracks, origin = media_info(path, want_video=True)
+    tracks, origin = media_tracks if media_tracks is not None else media_info(path, want_video=True)
     if any(t.duration is not None and t.duration > MAX_SECONDS for t in tracks.values()):
         raise ValueError(f"Clip exceeds {MAX_SECONDS} seconds: {path}")
     frames, visual, stamps, text_boxes = [], [], [], 0
     limits, issues = {}, []
     if "video" in tracks:
         for image, _, stamp, _ in video_frames(path, tracks["video"], origin, lambda: None, limits,
-                                               MAX_FRAMES, FRAME_PERIOD):
+                                               MAX_FRAMES, FRAME_PERIOD, include_pixels=include_visual):
+            if image is None:
+                continue
             clean, count = redact_subtitles(image, detector)
             frames.append(model_frame(clean))
             text_boxes += count
@@ -137,8 +139,9 @@ def extract_clip(path, hub, detector, min_quality, *, transcribe=True):
                 raise RuntimeError(observed["reason"])
             observed["eligible"] = observed["valid"] and observed["quality"] >= min_quality
             visual.append(observed)
-        for observed, following in zip(visual, [*stamps[1:], limits["end"]], strict=True):
-            observed["t_end"] = min(following, observed["t_start"] + FRAME_PERIOD)
+        if visual:
+            for observed, following in zip(visual, [*stamps[1:], limits["end"]], strict=True):
+                observed["t_end"] = min(following, observed["t_start"] + FRAME_PERIOD)
     track = tracks.get("audio")
     audio, transcripts, _, _ = _audio_pass(path, track, origin, hub, "teacher-study", hub.model_dir,
                                            lambda: None, transcribe, issues, min_quality)
@@ -157,7 +160,33 @@ def extract_clip(path, hub, detector, min_quality, *, transcribe=True):
     return info, waveform, video, speech if speech is not None else np.empty(0, np.float32)
 
 
-def make_preparer(cache, *, device="cpu", transcribe=True):
+def _subtitle_detector(cache, device, torch):
+    ocr_dir = cache / "ocr"
+    sys.path.insert(0, str(ocr_dir if ocr_dir.is_dir() else CACHE / "ocr"))
+    from rapidocr_onnxruntime import RapidOCR
+
+    ocr = RapidOCR(intra_op_num_threads=1, inter_op_num_threads=1, det_limit_type="max",
+                   det_limit_side_len=640, det_thresh=.2, det_box_thresh=.4)
+    if device != "cuda":
+        return ocr.text_det, "CPUExecutionProvider"
+    import onnxruntime as ort
+
+    ort.preload_dlls(directory=str(Path(torch.__file__).parent / "lib"))
+    original = ocr.text_det.infer.session
+    session = ort.InferenceSession(
+        original._model_path, sess_options=original.get_session_options(),
+        providers=[("CUDAExecutionProvider", {"cudnn_conv_algo_search": "HEURISTIC", "use_tf32": 0,
+                                               "arena_extend_strategy": "kSameAsRequested"}),
+                   "CPUExecutionProvider"],
+    )
+    backend = session.get_providers()[0]
+    if backend != "CUDAExecutionProvider":
+        raise RuntimeError("The CUDA subtitle detector could not be initialized")
+    ocr.text_det.infer.session = session
+    return ocr.text_det, backend
+
+
+def make_preparer(cache, *, device="cpu", transcribe=True, include_visual=True):
     # In the CUDA venv, use its PyTorch and torchaudio and fall back to the
     # project's pinned decoder, vision and FunASR packages for preprocessing.
     if device == "cuda":
@@ -169,10 +198,6 @@ def make_preparer(cache, *, device="cpu", transcribe=True):
     from emotion_assistant.paths import DATA, MODELS, configure_environment
 
     configure_environment()
-    ocr_dir = cache / "ocr"
-    sys.path.insert(0, str(ocr_dir if ocr_dir.is_dir() else CACHE / "ocr"))
-    from rapidocr_onnxruntime import RapidOCR
-
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA preprocessing requires the isolated CUDA environment")
 
@@ -186,26 +211,10 @@ def make_preparer(cache, *, device="cpu", transcribe=True):
 
     torch.set_num_threads(int(os.environ.get("CHSIMS_PREPARATION_THREADS", "2")))
     cv2.setNumThreads(1)
-    ocr = RapidOCR(intra_op_num_threads=1, inter_op_num_threads=1, det_limit_type="max",
-                   det_limit_side_len=640, det_thresh=.2, det_box_thresh=.4)
-    detector_backend = "CPUExecutionProvider"
-    if device == "cuda":
-        import onnxruntime as ort
-
-        ort.preload_dlls(directory=str(Path(torch.__file__).parent / "lib"))
-        original = ocr.text_det.infer.session
-        session = ort.InferenceSession(
-            original._model_path, sess_options=original.get_session_options(),
-            providers=[("CUDAExecutionProvider", {"cudnn_conv_algo_search": "HEURISTIC", "use_tf32": 0,
-                                                   "arena_extend_strategy": "kSameAsRequested"}),
-                       "CPUExecutionProvider"],
-        )
-        detector_backend = session.get_providers()[0]
-        if detector_backend != "CUDAExecutionProvider":
-            raise RuntimeError("The CUDA subtitle detector could not be initialized")
-        ocr.text_det.infer.session = session
+    detector, detector_backend = _subtitle_detector(cache, device, torch) if include_visual else (None, None)
     hub = ExperimentModelHub(MODELS, enable_asr=transcribe)
-    state = {**hub.load_visual(), **hub.load_audio_emotion()}
+    state = hub.load_visual() if include_visual else {}
+    state.update(hub.load_audio_emotion())
     if transcribe:
         state.update(hub.load_asr())
     if not all(model["ready"] for model in state.values()):
@@ -215,7 +224,7 @@ def make_preparer(cache, *, device="cpu", transcribe=True):
                 "torch": torch.__version__, "subtitle_detector_backend": detector_backend,
                 "manifest": sha_file(MODELS / "manifest.json"), "min_quality": min_quality, "transcribe": transcribe}
 
-    def prepare(source, destination):
+    def prepare(source, destination, *, media_tracks=None):
         stamp = sha_file(source)
         if destination.exists():
             with np.load(destination, allow_pickle=False) as saved:
@@ -225,7 +234,8 @@ def make_preparer(cache, *, device="cpu", transcribe=True):
         seed = int(stamp[:8], 16)
         np.random.seed(seed)
         torch.manual_seed(seed)
-        info, pcm, video, speech = extract_clip(source, hub, ocr.text_det, min_quality, transcribe=transcribe)
+        info, pcm, video, speech = extract_clip(source, hub, detector, min_quality, transcribe=transcribe,
+                                               include_visual=include_visual, media_tracks=media_tracks)
         info.update(source_sha256=stamp, identity=identity)
         buffer = io.BytesIO()
         np.savez_compressed(buffer, info=json.dumps(info, ensure_ascii=False), pcm=pcm, video=video, speech=speech)
